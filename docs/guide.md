@@ -1,6 +1,6 @@
 # Guide to hole-form
 
-This guide describes every part of the library in turn, with an example for each that runs as shown. The format itself is specified in [specification.md](specification.md), and the situations in which the library is used are described in [use-cases.md](use-cases.md).
+This guide describes every part of the library in turn with an example for each that runs as shown. The format itself is specified in [specification.md](specification.md), and the situations in which the library is used are described in [use-cases.md](use-cases.md).
 
 The examples that read a file, such as a fixture under `tests/`, are run from the root of the repository. The others run wherever the package is installed.
 
@@ -59,10 +59,10 @@ There are four kinds of hole. All four share a set of common fields:
 |---|---|
 | `form` | Always `"hole/1"` |
 | `kind` | One of the four kinds below |
-| `about` | The things the hole concerns, in the words of the piece |
+| `about` | The things the hole concerns in the words of the piece |
 | `in` | The pieces involved, each with its version and a sha256 fingerprint |
 | `case` | The case, or `null` when the hole applies to a piece whatever the case |
-| `blocks` | The questions that are waiting on this hole, and how each one currently stands |
+| `blocks` | The questions that are waiting on this hole and how each one currently stands |
 | `for_whom` | Who can supply what is missing: the owner, the holder of the case or the developer |
 | `owner` | The owner's name, where known |
 | `position` | An ordering hint from the engine. It is never shown to a person |
@@ -71,7 +71,7 @@ The library adds two more fields. `key` is a sha256 of the fields that identify 
 
 If the engine could not work out the value of a field, the field holds `{"not worked out": reason}`. An empty list means the engine did work it out and there is nothing to list.
 
-The examples below show holes as an engine supplies them, before `form.finish()` adds `key` and `said`. Each example validates against the library.
+The examples below show holes as an engine supplies them before `form.finish()` adds `key` and `said`. Each example validates against the library.
 
 ### Missing fact
 
@@ -109,7 +109,7 @@ A missing computation is something the piece says is calculated from other facts
 | 2 | In words | A function. It has to pass the tests described under "Testing a proposed function" and be registered by a named developer | The developer |
 | 3 | Not defined | A definition from the owner. A function offered at this grade is refused without being read | The owner |
 
-A grade 2 hole gives a developer what is needed to write the function: what it returns, its inputs, the thresholds the rules use, the test cases around those thresholds, and the checks it has to pass.
+A grade 2 hole gives a developer what is needed to write the function: what it returns, its inputs, the thresholds the rules use, the test cases around those thresholds and the checks it has to pass.
 
 ```json
 {
@@ -149,7 +149,7 @@ A grade 2 hole gives a developer what is needed to write the function: what it r
 
 ### Missing rule
 
-A missing rule is reported when a question stays open however the known facts turn out, so that no further fact from the holder of the case would settle it. The owner is asked to write the rule.
+A missing rule is reported when a question stays open however the known facts turn out so that no further fact from the holder of the case would settle it. The owner is asked to write the rule.
 
 ```json
 {
@@ -205,11 +205,11 @@ A clash made up only of rules is addressed to the owner. A clash made up only of
 
 An engine hands over its holes as a **hole set** (`"hole-set/1"`). A hole set covers either one answer (`"of": {"answer": question}`) or a piece and a list of questions (`"of": {"questions": [...]}`).
 
-The library sorts the holes in a fixed order: clashes first, then missing rules, missing computations and missing facts. Within a kind they are sorted by `position` and then by `key`. The same input always produces the same bytes, whatever the hash seed.
+The library sorts the holes in a fixed order: clashes first, then missing rules, missing computations and missing facts. Within a kind they are sorted by `position` and then by `key`. The same input always produces the same bytes whatever the hash seed.
 
 For each waiting question, the hole set lists the **ways** of settling it. A way is a smallest group of holes which, once all are filled, settles the question. A question can have several ways. Each entry also says whether the engine's search for ways was `complete`.
 
-An engine sometimes stops searching because it has reached a limit on time or steps. It reports this as a **limit notice** (`"limit/1"`), which is a separate object from a hole. The notice names the limit, says how far the work got and what remains, and suggests what would allow it to go further.
+An engine sometimes stops searching because it has reached a limit on time or steps. It reports this as a **limit notice** (`"limit/1"`), which is a separate object from a hole. The notice names the limit, says how far the work got and what remains and suggests what would allow it to go further.
 
 ```json
 {
@@ -223,9 +223,9 @@ An engine sometimes stops searching because it has reached a limit on time or st
 }
 ```
 
-The library keeps holes and limit notices separate, because they say different things. A hole says the engine finished looking and found something missing. A limit notice says the engine stopped before it had finished. Three rules follow from this:
+The library keeps holes and limit notices separate because they say different things. A hole says the engine finished looking and found something missing. A limit notice says the engine stopped before it had finished. Three rules follow from this:
 
-- A hole is refused if it contains a limit notice, or if one of its "not worked out" reasons says the engine reached a limit.
+- A hole is refused if it contains a limit notice or if one of its "not worked out" reasons says the engine reached a limit.
 - A hole set that reports an unfinished search has to carry a limit notice and say `"complete": false`.
 - A hole set that says it is complete cannot carry a limit notice.
 
@@ -255,7 +255,7 @@ Each kind of hole accepts certain kinds of proposal:
 
 The specification gives the full table of who may propose for each kind. For example, nobody proposes for a grade 1 computation, and a language model may only point to one of the repairs already listed for a clash.
 
-A proposal that breaks these terms is recorded as "cannot tell", with the reason kept. This covers an exception, a function that runs past its time limit, no return value, a value the hole does not list, a floating-point value, and a proposal for a hole that is not open. In each case the engine receives no value and the hole stays open.
+A proposal that breaks these terms is recorded as "cannot tell" with the reason kept. This covers an exception, a function that runs past its time limit, no return value, a value the hole does not list, a floating-point value and a proposal for a hole that is not open. In each case the engine receives no value and the hole stays open.
 
 A proposal moves through these steps:
 
@@ -271,7 +271,7 @@ The following always need confirmation by a named person:
 - every repair;
 - every definition for a grade 3 computation;
 - the registration of every function;
-- every fact that did not come from the holder of the case as a named person, or from a named source.
+- every fact that did not come from the holder of the case as a named person or from a named source.
 
 Facts are confirmed by the holder of the case and functions by a developer. A repair to a fact or a report is confirmed by the holder of the case. Everything else is confirmed by the owner. A confirmation with no name, or from the wrong person, is refused.
 
@@ -343,7 +343,7 @@ off_by_one refused
    At the case "exactly two years", the function returned "not so" where the piece fixes "so".
 ```
 
-Each call runs under a time limit. The harness uses a separate worker process where the function can be sent to one, and a watching thread otherwise. A function that runs past the limit is not called again during that run.
+Each call runs under a time limit. The harness uses a separate worker process where the function can be sent to one and a watching thread otherwise. A function that runs past the limit is not called again during that run.
 
 The harness tests whether a function meets the contract. It does not isolate the function from the machine: the function runs with the same rights as the program that calls it, so it should be code that a named developer has written or reviewed.
 
@@ -351,12 +351,12 @@ A function that has passed and been registered by a named developer (`harness.Re
 
 ## Record of fillings
 
-`record.Ledger` is an append-only record of what happened to each proposal. There is one ledger for each piece, or for each piece and case where the fillings belong to a case. It can be kept in memory or written as a file with one JSON entry per line.
+`record.Ledger` is an append-only record of what happened to each proposal. There is one ledger for each piece or for each piece and case where the fillings belong to a case. It can be kept in memory or written as a file with one JSON entry per line.
 
 Each entry (`"filling/1"`) records:
 
 - the step reached: `proposed`, `refused`, `cannot tell`, `accepted`, `confirmed`, `in use` or `withdrawn`;
-- the hole's key and fingerprint, and the content of the proposal;
+- the hole's key and fingerprint and the content of the proposal;
 - who proposed it, what the engine checked, who confirmed it and who withdrew it;
 - the versions of the pieces, of this library and of the engine;
 - the fingerprint of the harness report, where there was one;
@@ -364,31 +364,31 @@ Each entry (`"filling/1"`) records:
 
 The caller passes in every timestamp and the library never reads the clock, so a ledger can be reproduced exactly. Entries that arrive out of order are refused.
 
-The library works out what a filling closed by comparing two hole sets from the engine, one from before the filling and one from after. When a filling is withdrawn, the ledger states which holes should reopen: every hole the filling closed that no other current filling also closes. `record.check_reopening()` compares that list with what the engine then finds, and names any hole that differs.
+The library works out what a filling closed by comparing two hole sets from the engine, one from before the filling and one from after. When a filling is withdrawn, the ledger states which holes should reopen: every hole the filling closed that no other current filling also closes. `record.check_reopening()` compares that list with what the engine then finds and names any hole that differs.
 
-If a piece changes, a filling recorded against the earlier version is listed as "to be carried over". It is not used for the new version until it has been checked again. Refused proposals are kept, and are shown to whoever next proposes for the same hole.
+If a piece changes, a filling recorded against the earlier version is listed as "to be carried over". It is not used for the new version until it has been checked again. Refused proposals are kept and are shown to whoever next proposes for the same hole.
 
 ## Views
 
 A view is a report built from a hole set, and for the readiness report also from a ledger. Views do not call the engine.
 
-- **Host interface** (`views.interface`). Given a hole set for a piece and its questions with no case, this view lists the facts that a host system has to supply. It gives the list in three forms: a table, a JSON Schema (Draft 2020-12) with one property for each fact, and a list of tool descriptions for an agent that has to fetch each fact. The three forms are generated from one list of rows, so they always agree. No fact is marked as required, since the holder of the case may not know it.
+- **Host interface** (`views.interface`). Given a hole set for a piece and its questions with no case, this view lists the facts that a host system has to supply. It gives the list in three forms: a table, a JSON Schema (Draft 2020-12) with one property for each fact, and a list of tool descriptions for an agent that has to fetch each fact. The three forms are generated from one list of rows, so they always agree. No fact is marked as required since the holder of the case may not know it.
 - **Readiness report** (`views.readiness`). This view counts the holes by kind and by the person who has to act, with limit notices counted separately. It lists each question as ready, blocked (with the holes that block it) or not reached. It names the one filling that would unblock the most, and it shows the trail of what was closed, by whom and when. A piece is reported as ready only when it has no holes, no limit notices and nothing unmapped, and the hole set is complete.
-- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant, or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
+- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
 
 ## Finder
 
-The finder is for a program that can answer a question from a set of facts and cannot say what it is missing. It finds that program's holes by calling its decision function with different facts filled in, and reports what the answers show. A hole found by calling a function is as reliable as that function. The finder reports what the function does, so a fault in the function becomes a fault in the holes.
+The finder is for a program that can answer a question from a set of facts and cannot say what it is missing. It finds that program's holes by calling its decision function with different facts filled in and reports what the answers show. A hole found by calling a function is as reliable as that function. The finder reports what the function does, so a fault in the function becomes a fault in the holes.
 
 To use the finder, declare each fact that the function reads and call `find.facts(decide, facts, question, known)`. Each fact is declared with its name, what it takes and its values. An amount is declared in one of three ways:
 
 - **With the thresholds that its rules use.** For each threshold the finder tries the amount one step under it, the threshold itself and one step over it. A step is one unit in the last declared decimal place.
 - **With sample amounts.** The finder tries those amounts.
-- **With a range and a step.** The finder finds, in each state, the amounts at which the answer changes, and tries the amounts either side of each, as the section "Boundaries" describes.
+- **With a range and a step.** The finder finds, in each state, the amounts at which the answer changes and tries the amounts either side of each, as the section "Boundaries" describes.
 
 It tries *no amount that the declaration does not allow*.
 
-The decision function receives a read-only mapping of the facts supplied so far. It may return `None` or `"cannot tell"` when the question is not settled. It may return an answer in words, or `True` or `False` for "yes" or "no", when the answer holds firmly. It may also return `{"settled": True, "answer": ..., "holds": ...}`. The finder refuses any other return, because it does not guess what a function meant.
+The decision function receives a read-only mapping of the facts supplied so far. It may return `None` or `"cannot tell"` when the question is not settled. It may return an answer in words, or `True` or `False` for "yes" or "no", when the answer holds firmly. It may also return `{"settled": True, "answer": ..., "holds": ...}`. The finder refuses any other return because it does not guess what a function meant.
 
 `find.facts` returns a finished hole set, which contains the following:
 
@@ -402,7 +402,7 @@ The finder has three methods of finding the ways.
 | Method | For | How it works |
 |---|---|---|
 | `"size"` | Any function | Tries groups of facts in order of size |
-| `"proofs"` | A function that keeps its answers when more facts are supplied | Starts from the cases in which the question stays open, and needs far fewer calls when there are many facts |
+| `"proofs"` | A function that keeps its answers when more facts are supplied | Starts from the cases in which the question stays open and needs far fewer calls when there are many facts |
 | `"bound"` | A function whose settled answers can change back | Narrows the groups with a function the caller supplies, then tests them by the definition |
 
 **The method `"proofs"`.** Each case in which the question stays open shows that a settling group must include at least one of certain facts. The candidates are the smallest groups that meet every such condition. When the finder sees the function change a settled answer, it uses the method `"size"`.
@@ -480,9 +480,9 @@ With the zone near, the ways are [['the customer is a member', 'the order total'
 The search for missing facts reached its limit of 4 calls of the decision function.
 ```
 
-No single fact is certain to settle the question here. Learning that the delivery zone is far settles it at once, and learning that it is near does not. A way is a group of facts that settles the question *whatever values they take*, so the one way holds all three. This does not mean that an interview has to collect all three: for a far delivery the first answer is enough. Each of the three can change the answer once the others are known, which is why all three are reported as missing. The file `examples/delivery-holes.json` holds the hole set that this example builds, for use with the command line.
+No single fact is certain to settle the question here. Learning that the delivery zone is far settles it at once, and learning that it is near does not. A way is a group of facts that settles the question *whatever values they take*, so the one way holds all three. This does not mean that an interview has to collect all three: for a far delivery the first answer is enough. Each of the three can change the answer once the others are known, which is why all three are reported as missing. The file `examples/delivery-holes.json` holds the hole set that this example builds for use with the command line.
 
-Each missing fact carries, in its field `shown_by`, two cases that show it: two sets of facts that differ only in that fact, each with the outcome the decision function gave for it. A missing rule carries the cases in which the question stays open. Calling the decision function with the facts of a case gives the outcome the case records. Each hole set made by the finder also records its search in the field `search`: the number of calls, how an answer was counted as settled, and the method that found the ways of each question.
+Each missing fact carries, in its field `shown_by`, two cases that show it: two sets of facts that differ only in that fact, each with the outcome the decision function gave for it. A missing rule carries the cases in which the question stays open. Calling the decision function with the facts of a case gives the outcome the case records. Each hole set made by the finder also records its search in the field `search`: the number of calls, how an answer was counted as settled and the method that found the ways of each question.
 
 ### Stability check
 
@@ -491,7 +491,7 @@ Some decision functions answer before every fact that matters is known. They ass
 `find.stable(decide, facts, question, known)` checks an answer of this kind. The answer is **stable** when every state reached by supplying further facts, each fact absent or given any of its values, gives the same answer.
 
 - **Where the answer is not stable,** the check returns the smallest groups of further facts, with their values, that change it. Each group comes with the answer it gives and a case: what is known with the group added.
-- **The order of the check.** It tries single facts first, then pairs, and stops after the size at which it finds the first change.
+- **The order of the check.** It tries single facts first, then pairs and stops after the size at which it finds the first change.
 - **The cost of showing an answer stable.** The check has to try every state, which takes one call for each state.
 - **The reach of "stable".** The check tries the values that the declaration gives it. For a fact with a fixed list of values, an answer shown stable is stable across every declared value. For an amount with thresholds or samples, it is stable across the representative amounts tried. For an amount with a range and a step, it is stable across the amounts that the boundary search explored. The library cannot establish that the declared thresholds mark every point at which the function changes, so a function that changes its answer at an amount nobody declared may be reported stable. Where a decision is consequential, declare every threshold that the rules state, or give a range with a fine spread of starting amounts.
 
@@ -541,7 +541,7 @@ Stable once the age is known: True
 
 `find.facts`, `find.ways` and `wrap.wrap` take the option `settle`. With `settle="answered"`, the default, an answer the decision function gives settles the question. With `settle="stable"`, an answer settles the question only when it is stable. A function that assumes values for unstated facts is then questioned until no unstated fact can change its answer. An interview that asks for a missing fact at each step and stops when no hole is left ends with the answer the function gives for every fact the applicant holds.
 
-The option costs calls wherever an answer is stable, because each such answer is shown stable by trying every state reached from it. On a function with many facts and many values, the stability check alone is cheaper where the answer changes, because it stops at the first size with a change.
+The option costs calls wherever an answer is stable because each such answer is shown stable by trying every state reached from it. On a function with many facts and many values, the stability check alone is cheaper where the answer changes because it stops at the first size with a change.
 
 In this example the screen of the stability check is questioned with and without the option. As answered, the question is settled and nothing is missing. With the option, the age of the household's members is a missing fact, and its two cases show the answer change. Run the example from the root of the repository.
 
@@ -586,7 +586,7 @@ Search: {'calls': 3, 'settle': 'stable', 'questions': [{'question': 'Is the hous
 
 ### Cost of the search
 
-Each call of the search is one call of the decision function. Some results take one call for each state they speak of, whatever the order of the search:
+Each call of the search is one call of the decision function. Some results take one call for each state they speak of whatever the order of the search:
 
 - that a fact never changes the answer;
 - that an answer is stable;
@@ -603,18 +603,18 @@ The search orders its calls so that the facts and values that matter are found e
 
 ## Threshold cases
 
-Threshold cases are the test cases that a developer's function must get right: the amounts just under, at and just over each threshold that a rule uses. They go into the cases of a grade 2 missing computation, where the harness runs a proposed function against them.
+Threshold cases are the test cases that a developer's function must get right: the amounts just under, at and just over each threshold that a rule uses. They go into the cases of a grade 2 missing computation where the harness runs a proposed function against them.
 
 To use them, describe the rule with `cases.threshold_cases(rule)`. A rule names its inputs and its thresholds.
 
-- **Comparisons.** Each threshold is one of the comparisons at least, more than, at most, less than and equal to, against an amount or against another input.
+- **Comparisons.** Each threshold is one of the comparisons at least, more than, at most, less than and equal to against an amount or against another input.
 - **Amounts.** Every amount is a decimal string, and *no floating-point number is used*.
 - **The step.** The step under and over a threshold is one unit in the last decimal place that the input declares with `places`. Where the input declares no places, the step is one unit in the last decimal place written in the threshold's own amount.
 - **Several inputs.** In a rule with several inputs, each case holds the other inputs at a value that makes their thresholds decisive.
 
 `cases.hole_thresholds(rule)` gives the thresholds in the form of a hole. The format has no comparison "equal to", so it is given as "at least" and "at most" at the same amount.
 
-In this example a rule needs an order total of at least 50.00 and a weight of at most 20, with the weight declared to one decimal place. Run it from the root of the repository.
+In this example a rule needs an order total of at least 50.00 and a weight of at most 20 with the weight declared to one decimal place. Run it from the root of the repository.
 
 ```python
 from holeform import cases
@@ -647,14 +647,14 @@ The case with the weight at 20.0 and the total at 50.00 is made once, although b
 
 ## Boundaries
 
-A decision function changes its answer at certain amounts. Some of them are thresholds that its rules state, such as "an order of 50.00 or more". Others are worked out. The function compares an amount that it computes from several inputs, and the amount of any one input at which the answer changes is written nowhere. In a trial on a public benefits screener, a household's answer changed at medical costs of 216 dollars, an amount that appears in none of that screener's tables. The functions below find such amounts by calling the decision function, and use what they find to test decision code.
+A decision function changes its answer at certain amounts. Some of them are thresholds that its rules state, such as "an order of 50.00 or more". Others are worked out. The function compares an amount that it computes from several inputs, and the amount of any one input at which the answer changes is written nowhere. In a trial on a public benefits screener, a household's answer changed at medical costs of 216 dollars, an amount that appears in none of that screener's tables. The functions below find such amounts by calling the decision function and use what they find to test decision code.
 
 | Function | What it does |
 |---|---|
-| `cases.boundaries(decide, facts, question, known, amount_name, low=None, high=None, step=None, starts=None)` | Finds where the answer changes along one amount, with the other facts held. Without limits and a step, it takes the amount's declared range |
+| `cases.boundaries(decide, facts, question, known, amount_name, low=None, high=None, step=None, starts=None)` | Finds where the answer changes along one amount with the other facts held. Without limits and a step, it takes the amount's declared range |
 | `cases.derived_cases(work_out, inputs, thresholds, along, held, low, high, step, starts=None)` | Finds input amounts that put an amount worked out from several inputs just under, at and just over each threshold on it |
 | `cases.boundary_map(decide, facts, question, states, amounts=None)` | Finds the boundaries along every amount declared by range, in each of a list of states, as a table and as a list of cases |
-| `cases.regression_cases(m)`, `cases.stored_bytes(stored)`, `cases.rerun_cases(stored, decide)` | Store the cases of a map as plain JSON, and run them again against the function as it now is |
+| `cases.regression_cases(m)`, `cases.stored_bytes(stored)`, `cases.rerun_cases(stored, decide)` | Store the cases of a map as plain JSON and run them again against the function as it now is |
 | `cases.differences(first, second, facts, question, states)` | Finds the cases, among the boundary cases of two functions, where the two give different answers |
 
 `cases.boundaries` works in three steps:
@@ -663,13 +663,19 @@ A decision function changes its answer at certain amounts. Some of them are thre
 2. **Halving.** Where two neighbouring starting amounts give different answers, it calls the function at the midpoint between them. It goes on halving each half whose ends give different answers until the ends are *one step apart*.
 3. **The result.** Each boundary comes back as the last amount with the first answer and the first amount with the second, with the two cases and the answers the function gave for them.
 
-"Cannot tell" counts as an answer, so a boundary between an answer and "cannot tell" is found. Amounts are positions on a grid of steps, so every midpoint is exact. The result lists every amount tried, the number of calls, and a sentence that says what it claims.
+"Cannot tell" counts as an answer, so a boundary between an answer and "cannot tell" is found. Amounts are positions on a grid of steps, so every midpoint is exact. The result lists every amount tried, the number of calls and a sentence that says what it claims.
 
-`cases.derived_cases` is for a threshold on an amount that the function works out. The developer passes the function that works the amount out, its inputs, the thresholds on the worked-out amount, and the input to vary with the others held. The worked-out amounts are compared as fractions. Where the worked-out amount does not cross a threshold along that input, the result says that the threshold is not reached, with the least and greatest values the worked-out amount took.
+`cases.derived_cases` is for a threshold on an amount that the function works out. The developer passes the function that works the amount out, its inputs, the thresholds on the worked-out amount and the input to vary with the others held. The worked-out amounts are compared as fractions. Where the worked-out amount does not cross a threshold along that input, the result says that the threshold is not reached, with the least and greatest values the worked-out amount took.
 
-A fact declared as `{"name": ..., "takes": "an amount", "range": [low, high], "step": ...}`, with `"starts"` where the spread is not the default, can be given to the finder. In each state the finder visits, it finds the boundaries along that amount with the other facts of the state held, and tries the amounts either side of each. The boundaries depend on the other facts, so they are found again in each state, and their calls count against the limit.
+A fact declared as `{"name": ..., "takes": "an amount", "range": [low, high], "step": ...}`, with `"starts"` where the spread is not the default, can be given to the finder. In each state the finder visits, it finds the boundaries along that amount with the other facts of the state held, and tries the amounts either side of each. The boundaries depend on the other facts, so they are found again in each state and their calls count against the limit.
 
-In this example delivery is free once the customer pays 50.00 or more, and what the customer pays is the order total less a voucher. The example finds the boundary along the order total with a voucher of 7.50, finds the same amount from the worked-out amount, maps the boundaries in two states, stores the cases of the map, and runs them against a version of the function in which "at least" was coded as "more than". Run it from the root of the repository.
+In this example delivery is free once the customer pays 50.00 or more, and what the customer pays is the order total less a voucher. The example does five things:
+
+1. it finds the boundary along the order total with a voucher of 7.50;
+2. it finds the same amount from the worked-out amount;
+3. it maps the boundaries in two states;
+4. it stores the cases of the map;
+5. it runs them against a version of the function in which "at least" was coded as "more than". Run it from the root of the repository.
 
 ```python
 from decimal import Decimal
@@ -744,29 +750,29 @@ The stored cases catch the recoded version at 50.00 and at a voucher of 10.00, w
 These limits apply to every result:
 
 - **Gaps whose ends agree are not examined.** Between two amounts tried that give the same answer, the answer may change and change back. Halving cannot show that no further boundary lies there. The result lists such gaps under `unexamined` and says that it makes no claim about them. A finer spread of starting amounts examines more of the range.
-- **A gap whose ends differ may hold more boundaries than are found.** Each halving keeps the halves whose ends differ, and does not look inside a half whose ends agree.
-- **One amount is varied at a time, with the others held.** A change that needs two amounts to move together is not seen where neither moves the answer while the other is unstated.
+- **A gap whose ends differ may hold more boundaries than are found.** Each halving keeps the halves whose ends differ and does not look inside a half whose ends agree.
+- **One amount is varied at a time with the others held.** A change that needs two amounts to move together is not seen where neither moves the answer while the other is unstated.
 - **Each boundary costs calls.** A search makes at most the starting amounts plus one call for each halving that the range and step imply for each boundary found. A range of a million steps takes 20 halvings.
 - **A comparison of two functions tries only the boundary cases of their maps.** Two functions that differ only away from both functions' boundaries are not told apart.
 
 ## Wrapper
 
-The wrapper turns a plain decision function into an engine, so that the rest of the library can use it: the views, the gates for proposals, the ledger and `conform()`.
+The wrapper turns a plain decision function into an engine so that the rest of the library can use it: the views, the gates for proposals, the ledger and `conform()`.
 
 To use it, call `wrap.wrap(decide, facts, name=..., version=..., question=...)`. The result has the seven calls of the engine interface. The options `method`, `limit` and `settle` are passed to the finder.
 
 | Call | What the wrapper does |
 |---|---|
 | `holes_over`, `holes_of` | Call the finder |
-| `check_value` | Supplies the value, finds the holes again, and reports that the value closes the hole when the hole is gone |
+| `check_value` | Supplies the value, finds the holes again and reports that the value closes the hole when the hole is gone |
 | `check_statement` | Says that the engine cannot tell whether a statement closes a hole, so a proposed rule is refused with that reason |
-| `clashes` | Returns `None`, because a decision function holds nothing that a computed value could clash with |
+| `clashes` | Returns `None` because a decision function holds nothing that a computed value could clash with |
 
 A case is given as `{"name": ..., "facts": {...}}`. A named case keeps its identity, and so its keys, as facts are added to it.
 
 Some calls ask for more than a decision function can answer, and these return a documented "cannot tell". Given `statements` and a `consistent` function as well, the wrapper also reports clashes and checks a listed repair by calling `consistent` again.
 
-In this example the delivery charge function is wrapped and checked with `conform()`. The holder of the case is asked whether the customer is a member, the membership list supplies the answer, and the question is settled. Run it from the root of the repository.
+In this example the delivery charge function is wrapped and checked with `conform()`. The holder of the case is asked whether the customer is a member, the membership list supplies the answer and the question is settled. Run it from the root of the repository.
 
 ```python
 from decimal import Decimal
@@ -823,7 +829,7 @@ The engine cannot tell whether this closes the hole. It is a decision function, 
 
 ## Command line
 
-The command line is for checking and reading hole sets kept in files, without writing a program. It has three commands, and each prints exactly what the library's own function returns.
+The command line is for checking and reading hole sets kept in files without writing a program. It has three commands, and each prints exactly what the library's own function returns.
 
 | Command | Output |
 |---|---|
@@ -886,7 +892,7 @@ Limitations
 
 ## Engine interface
 
-An engine that uses the library implements seven calls. Finding holes, and deciding whether a proposal closes a hole or conflicts with something, are the engine's work.
+An engine that uses the library implements seven calls. Finding holes and deciding whether a proposal closes a hole or conflicts with something are the engine's work.
 
 | Call | Returns |
 |---|---|
@@ -906,7 +912,7 @@ A program that has only a decision function can be made into an engine with `wra
 
 ## Example
 
-In this example an engine reports a missing fact for one question. The library writes the sentence for the holder of the case, builds the hole set and the host interface, and takes a language model's proposal through the checks. The proposal is accepted by the engine and then waits until the holder of the case confirms it. Run the example from the root of the repository, or with the package installed.
+In this example an engine reports a missing fact for one question. The library writes the sentence for the holder of the case, builds the hole set and the host interface and takes a language model's proposal through the checks. The proposal is accepted by the engine and then waits until the holder of the case confirms it. Run the example from the root of the repository or with the package installed.
 
 ```python
 from holeform import form, views, fill, record
@@ -916,7 +922,7 @@ STATEMENT = {"piece": "tenancy-deposit", "number": 2,
              "text": "A tenant who gave written notice and left the flat as let is owed the deposit in full."}
 PIECE = {"piece": "tenancy-deposit", "version": "3", "fingerprint": form.fingerprint([STATEMENT])}
 
-# 1. The engine gives a hole: a missing fact, said of the piece over one question, with no case.
+# 1. The engine gives a hole: a fact that one question needs, reported before any case exists.
 hole = form.finish({
     "form": "hole/1", "kind": "missing fact", "about": ["the tenant gave written notice"],
     "in": [PIECE], "case": None,
@@ -1009,7 +1015,7 @@ The engine accepted the model's value, and the value came into use only after th
 
 The folder `examples/` holds four short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
 
-The first program is an intake interview driven by missing facts. A decision function decides whether a landlord may keep part of a tenancy deposit. The interview asks the holder of the case for the fact that the readiness ranking puts first, takes the answer from a script in place of a person, and asks again until the question is settled.
+The first program is an intake interview driven by missing facts. A decision function decides whether a landlord may keep part of a tenancy deposit. The interview asks the holder of the case for the fact that the readiness ranking puts first, takes the answer from a script in place of a person and asks again until the question is settled.
 
 `examples/intake.py` prints:
 
@@ -1058,7 +1064,7 @@ A clash in the case, put to the holder of the case.
 The owner withdraws statement 1. Clashes left: 1.
 ```
 
-The fourth program tests a delivery charge by its boundaries. The shop delivers free once the customer pays 50.00 near or 100.00 far, where a member pays 10 per cent less after any voucher. The program finds the boundary on what a member pays, maps the boundaries of the charge in five states, stores the cases of the map, and runs them against a version in which "at least" was coded as "more than". The stored cases name the cases that the second version answers differently, and `cases.differences` finds the same cases.
+The fourth program tests a delivery charge by its boundaries. The shop delivers free once the customer pays 50.00 near or 100.00 far, where a member pays 10 per cent less after any voucher. The program finds the boundary on what a member pays, maps the boundaries of the charge in five states, stores the cases of the map and runs them against a version in which "at least" was coded as "more than". The stored cases name the cases that the second version answers differently, and `cases.differences` finds the same cases.
 
 `examples/boundaries.py` prints:
 
@@ -1122,6 +1128,12 @@ python -B tools/check_pin.py path/to/pin.json
 
 From code, `tools/check_pin.py` provides two functions. `verify(pin_path)` returns the place that holds the library when the pin holds. `load(pin_path)` checks the pin and imports `holeform` from that place. For a folder, the folder is put first on `sys.path` for the import and taken off again. For the installed package, `sys.path` is left as it is.
 
-A check that fails raises `PinError`, with a sentence that names the cause: the pin cannot be read, the library is in none of the three places, the manifest is absent or has another sha256, a file is missing, or a file's bytes differ. `load` also refuses a `holeform` that has already been imported from somewhere else, and a package that does not say it is the release that the pin names.
+A check that fails raises `PinError` with a sentence that names the cause:
 
-A release that has been made is never rewritten. A change to any file under `holeform/` goes out as a new release, with its own manifest, made with `python -B tools/make_release.py <name>`.
+- the pin cannot be read;
+- the library is in none of the three places;
+- the manifest is absent or has another sha256;
+- a file is missing;
+- a file's bytes differ. `load` also refuses a `holeform` that has already been imported from somewhere else, and a package that does not say it is the release that the pin names.
+
+A release that has been made is never rewritten. A change to any file under `holeform/` goes out as a new release with its own manifest, made with `python -B tools/make_release.py <name>`.

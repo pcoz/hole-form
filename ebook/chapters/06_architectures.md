@@ -1,6 +1,6 @@
 # 6. Architectures
 
-Once every gap is reported in the same form, several kinds of system can be built around it. One hole can be shown to a person, turned into a field of a form, offered to an agent as a tool, or handed to a language model to draft an answer. In every case the engine decides whether the answer is accepted.
+Once every gap is reported in the same form, several kinds of system can be built around it. One hole can be shown to a person, turned into a field of a form, offered to an agent as a tool or handed to a language model to draft an answer. In every case the engine decides whether the answer is accepted.
 
 ![hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing](../../docs/images/architecture.svg)
 

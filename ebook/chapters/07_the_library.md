@@ -1,6 +1,6 @@
 # 7. The library
 
-The earlier chapters described an idea. This chapter describes the library that implements it: what it does, the part that finds holes in a program that was never written to report them, and the program it works for.
+The earlier chapters described an idea. This chapter describes the library that implements it: what it does, the part that finds holes in a program that was never written to report them and the program it works for.
 
 ## Functions
 
@@ -42,7 +42,7 @@ It is as important to know what holes cannot report as what they can. Two limita
 
 Four more apply to particular parts of the library.
 
-- **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes, whatever the policy says about age.
+- **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes whatever the policy says about age.
 - **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
 
   | Declaration of a fact | An answer shown stable is stable across |
@@ -63,7 +63,7 @@ The library is installed with `pip install hole-form`, and the [README](../../RE
 |---|---|
 | **[Guide](../../docs/guide.md)** | Each part of the library with an example that runs |
 | **[Specification](../../docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
-| **[Use cases](../../docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
+| **[Use cases](../../docs/use-cases.md)** | The situations in which the library is used and what a trial on outside code showed |
 
 ---
 
