@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 290" width="980" height="290" role="img" aria-label="The life of a hole: a question, a hole, a proposal, checks, a filling">
+<title>The life of a hole: a question, a hole, a proposal, checks, a filling</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/></marker></defs>
+<rect x="0.5" y="0.5" width="979" height="289" rx="10" fill="#ffffff" stroke="#d5dce4"/>
+<text x="490.0" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1c2430" text-anchor="middle" >From a question that cannot be answered to a recorded answer</text>
+<rect x="16" y="50" width="172" height="150" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="102.0" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A question</text>
+<text x="102.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >The engine cannot</text>
+<text x="102.0" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >answer it</text>
+<rect x="210" y="50" width="172" height="150" rx="8" fill="#fff6df" stroke="#d9b64a" stroke-width="1.2"/>
+<text x="296.0" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A hole</text>
+<text x="296.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >what is missing</text>
+<text x="296.0" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >which questions wait</text>
+<text x="296.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >who can supply it</text>
+<text x="296.0" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >how an answer is tested</text>
+<line x1="190" y1="125.0" x2="207" y2="125.0" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="404" y="50" width="172" height="150" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="490.0" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A proposal</text>
+<text x="490.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >from a person,</text>
+<text x="490.0" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >a program or a</text>
+<text x="490.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >language model</text>
+<line x1="384" y1="125.0" x2="401" y2="125.0" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="598" y="50" width="172" height="150" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="684.0" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f5f8b" text-anchor="middle" >Checks</text>
+<text x="684.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the engine checks it</text>
+<text x="684.0" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >code is run against</text>
+<text x="684.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the test cases</text>
+<text x="684.0" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >a named person confirms</text>
+<line x1="578" y1="125.0" x2="595" y2="125.0" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="792" y="50" width="172" height="150" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="878.0" y="74" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A filling</text>
+<text x="878.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >recorded with who</text>
+<text x="878.0" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >proposed and who</text>
+<text x="878.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >confirmed it</text>
+<line x1="772" y1="125.0" x2="789" y2="125.0" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M684.0,202 L684.0,234 L490.0,234 L490.0,205" fill="none" stroke="#5b6675" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="587.0" y="252" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >refused, with the reason</text>
+<path d="M878.0,202 L878.0,268 L102.0,268 L102.0,205" fill="none" stroke="#1f5f8b" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="340.0" y="262" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1f5f8b" text-anchor="middle" >the question can now be answered</text>
+</svg>

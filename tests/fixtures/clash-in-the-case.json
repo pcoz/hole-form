@@ -1,0 +1,28 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "clash",
+  "about": [],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": {"name": "Flat 4, Elm Road", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"},
+  "blocks": [{"question": "Is the deposit to be returned in full?", "stands": "refused"}],
+  "for_whom": "holder of the case",
+  "owner": null,
+  "position": [0],
+  "members": [
+   {"what": "particular", "piece": null, "number": null, "text": "The tenant left on 3 March.",
+    "owner": null, "source": "the check-out sheet", "firmness": "signed"},
+   {"what": "report", "piece": null, "number": null, "text": "The tenant was still in the flat on 10 March.",
+    "owner": null, "source": "a neighbour", "firmness": "said in passing"}
+  ],
+  "where": "in the case",
+  "repairs": [
+   {"repair": "withdraw",
+    "member": {"what": "report", "piece": null, "number": null, "text": "The tenant was still in the flat on 10 March."},
+    "other": null,
+    "changes": {"not worked out": "the engine has not tried this repair through its reasoning"}}
+  ],
+  "also": []
+ }
+}

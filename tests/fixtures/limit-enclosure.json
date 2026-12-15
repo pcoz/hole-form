@@ -1,0 +1,14 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "limit": {
+  "form": "limit/1",
+  "limit": "The amount owed lies in an enclosure that straddles the threshold of statement 11, so its side cannot be told.",
+  "how_far": {"refinements": 32},
+  "remains": ["the arrears exceed one month of rent"],
+  "next_steps": [{"step": "Work the amount to a narrower enclosure.", "cost": "about two seconds"}],
+  "threshold": "4,200",
+  "ends": ["4,199.5", "4,200.5"],
+  "width": "1",
+  "blocks": [{"question": "Is the landlord owed a late fee?", "stands": "open"}]
+ }
+}

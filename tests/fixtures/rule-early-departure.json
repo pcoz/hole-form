@@ -1,0 +1,29 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "missing rule",
+  "about": ["the deposit is to be returned in full"],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": {"name": "Flat 4, Elm Road", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"},
+  "blocks": [{"question": "Is the deposit to be returned in full?", "stands": "open"}],
+  "for_whom": "owner",
+  "owner": "Dana Levi",
+  "position": [1],
+  "target": "the deposit is to be returned in full",
+  "unsettled": [
+   {"thing": "the tenant left before the end of the term", "value": "so"},
+   {"thing": "a new tenant took the flat at once", "value": "so"}
+  ],
+  "examples": [
+   {"the tenant left before the end of the term": "so", "a new tenant took the flat at once": "so", "the tenant gave written notice": "so"},
+   {"the tenant left before the end of the term": "so", "a new tenant took the flat at once": "so", "the tenant gave written notice": "not so"}
+  ],
+  "form_wanted": [
+   {"kind": "rule", "about": ["the tenant left before the end of the term", "a new tenant took the flat at once"], "to": "the deposit is to be returned in full",
+    "said": "When the tenant left before the end of the term and a new tenant took the flat at once, the deposit is ___ returned in full."}
+  ],
+  "choice": null,
+  "needed_by": [{"question": "Is the deposit to be returned in full?", "stands": "open"}]
+ }
+}

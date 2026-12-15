@@ -1,0 +1,23 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "set": {
+  "form": "hole-set/1",
+  "of": {"questions": ["Is the deposit to be returned in full?", "Is the landlord owed a late fee?", "May the landlord keep part of the deposit?"]},
+  "holes": ["fact-unpaid-rent.json", "computation-arrears-exceed-rent.json", "computation-two-years.json", "clash-within-piece.json", "rule-choice-fair-wear.json"],
+  "ways": [
+   {"question": "Is the deposit to be returned in full?",
+    "ways": [["clash-within-piece.json", "rule-choice-fair-wear.json"]],
+    "complete": true},
+   {"question": "Is the landlord owed a late fee?",
+    "ways": [["fact-unpaid-rent.json"], ["computation-arrears-exceed-rent.json"]],
+    "complete": true},
+   {"question": "May the landlord keep part of the deposit?",
+    "ways": [["computation-two-years.json", "rule-choice-fair-wear.json"]],
+    "complete": true}
+  ],
+  "limits": [],
+  "not_mapped": [],
+  "complete": true,
+  "engine": {"name": "a stand-in engine", "version": "0.1"}
+ }
+}

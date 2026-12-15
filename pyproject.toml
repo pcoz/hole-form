@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
+#
+# The package for the Python Package Index. It carries holeform/ exactly as the release manifest names it, file for
+# file, and the release manifests themselves as the package holeform_releases, so that a user of the installed
+# package can check every file against a pinned release as a user of the repository does. Nothing under holeform/
+# is changed by packaging. Building: python -m build. Checking a build: python tools/check_package.py dist/*.whl
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hole-form"
+version = "1.6"
+description = "A standard representation of missing knowledge, with tools for discovering, communicating, resolving and recording gaps in decision systems."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Edward Chalk", email = "edward.chalk@sapientronic.ai" }]
+dependencies = []
+keywords = ["reasoning", "rules", "decision", "requirements", "testing", "gaps"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/pcoz/hole-form"
+Repository = "https://github.com/pcoz/hole-form"
+Issues = "https://github.com/pcoz/hole-form/issues"
+
+[tool.setuptools]
+packages = ["holeform", "holeform_releases"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+holeform = "holeform"
+holeform_releases = "releases"
+
+[tool.setuptools.package-data]
+holeform = ["schema/*"]
+holeform_releases = ["*.json"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.pyc", "__pycache__/*", "**/__pycache__/*"]

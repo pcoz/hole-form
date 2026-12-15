@@ -1,0 +1,26 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "clash",
+  "about": [],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": {"name": "Unit 9, Mill Lane", "fingerprint": "sha256:ccf453d5c49e89953938bea50ef30226562eb2f5f902bcd00f860816001521ec"},
+  "blocks": [
+   {"question": "Is the deposit to be returned in full?", "stands": "refused"},
+   {"question": "May the landlord keep part of the deposit?", "stands": "refused"}
+  ],
+  "for_whom": "owner",
+  "owner": "Dana Levi",
+  "position": [3],
+  "members": [
+   {"what": "particular", "piece": null, "number": null, "text": "The tenancy began after the flat was sold.",
+    "owner": null, "source": "the letting agent's file", "firmness": "on record"},
+   {"what": "statement", "piece": "tenancy-deposit", "number": 1, "text": "Every tenancy under this piece began before the flat was sold.",
+    "owner": "Dana Levi", "source": null, "firmness": null}
+  ],
+  "where": "between the case and the piece",
+  "repairs": {"not worked out": "the engine lists no mechanical repair for a particular"},
+  "also": ["holder of the case"]
+ }
+}

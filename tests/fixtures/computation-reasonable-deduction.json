@@ -1,0 +1,31 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "missing computation",
+  "about": ["the deduction is reasonable"],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": {"name": "Flat 4, Elm Road", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"},
+  "blocks": [{"question": "May the landlord keep part of the deposit?", "stands": "refused"}],
+  "for_whom": "owner",
+  "owner": "Dana Levi",
+  "position": [6],
+  "thing": "the deduction is reasonable",
+  "grade": 3,
+  "returns": ["so", "not so"],
+  "inputs": {"not worked out": "the piece names no things this is worked out from"},
+  "definition": {"none": true},
+  "contract": {
+   "returns": "one of the hole's returns, with grounds naming the inputs it used",
+   "or": "cannot tell, naming what is missing",
+   "never": "a guess"
+  },
+  "thresholds": [],
+  "cases": {"not worked out": "with no definition there is nothing to make cases from"},
+  "checks": [],
+  "needed_by": [
+   {"piece": "tenancy-deposit", "number": 6, "text": "Damage beyond fair wear may be met from the deposit."},
+   {"piece": "tenancy-deposit", "number": 10, "text": "Any deduction from the deposit must be reasonable."}
+  ]
+ }
+}

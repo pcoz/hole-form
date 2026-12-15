@@ -1,0 +1,1898 @@
+{
+ "$comment": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE. Made by holeform.form.json_schema() from the field tables of form.py. Do not edit it by hand. The schema checks the shape of an object. holeform.form.validate() also checks identity, order, the separation of holes from limit notices, and the sentences.",
+ "$defs": {
+  "blocked": {
+   "additionalProperties": false,
+   "properties": {
+    "question": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "stands": {
+     "enum": [
+      "open",
+      "refused",
+      "leaning",
+      "supposed"
+     ]
+    }
+   },
+   "required": [
+    "question",
+    "stands"
+   ],
+   "type": "object"
+  },
+  "hole": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/hole-clash"
+    },
+    {
+     "$ref": "#/$defs/hole-missing-rule"
+    },
+    {
+     "$ref": "#/$defs/hole-missing-computation"
+    },
+    {
+     "$ref": "#/$defs/hole-missing-fact"
+    }
+   ]
+  },
+  "hole-clash": {
+   "additionalProperties": false,
+   "properties": {
+    "about": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "also": {
+     "items": {
+      "enum": [
+       "owner",
+       "holder of the case",
+       "developer"
+      ]
+     },
+     "type": "array",
+     "uniqueItems": true
+    },
+    "blocks": {
+     "items": {
+      "$ref": "#/$defs/blocked"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "case": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "fingerprint": {
+         "$ref": "#/$defs/sha256"
+        },
+        "name": {
+         "anyOf": [
+          {
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "fingerprint"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "for_whom": {
+     "enum": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ]
+    },
+    "form": {
+     "const": "hole/1"
+    },
+    "in": {
+     "items": {
+      "$ref": "#/$defs/piece"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "key": {
+     "$ref": "#/$defs/sha256"
+    },
+    "kind": {
+     "const": "clash"
+    },
+    "members": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "firmness": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "owner": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "piece": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "source": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "text": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "what": {
+        "enum": [
+         "statement",
+         "particular",
+         "report",
+         "supposition"
+        ]
+       }
+      },
+      "required": [
+       "what",
+       "piece",
+       "number",
+       "text",
+       "owner",
+       "source",
+       "firmness"
+      ],
+      "type": "object"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "owner": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "position": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "type": "array"
+    },
+    "repairs": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "changes": {
+          "anyOf": [
+           {
+            "items": {
+             "additionalProperties": false,
+             "properties": {
+              "from": {
+               "minLength": 1,
+               "type": "string"
+              },
+              "question": {
+               "minLength": 1,
+               "type": "string"
+              },
+              "to": {
+               "minLength": 1,
+               "type": "string"
+              }
+             },
+             "required": [
+              "question",
+              "from",
+              "to"
+             ],
+             "type": "object"
+            },
+            "type": "array"
+           },
+           {
+            "$ref": "#/$defs/not_worked_out"
+           }
+          ]
+         },
+         "member": {
+          "additionalProperties": false,
+          "properties": {
+           "number": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "piece": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "what": {
+            "enum": [
+             "statement",
+             "particular",
+             "report",
+             "supposition"
+            ]
+           }
+          },
+          "required": [
+           "what",
+           "piece",
+           "number",
+           "text"
+          ],
+          "type": "object"
+         },
+         "other": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "additionalProperties": false,
+            "properties": {
+             "number": {
+              "anyOf": [
+               {
+                "type": "integer"
+               },
+               {
+                "minLength": 1,
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "piece": {
+              "anyOf": [
+               {
+                "minLength": 1,
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "text": {
+              "minLength": 1,
+              "type": "string"
+             },
+             "what": {
+              "enum": [
+               "statement",
+               "particular",
+               "report",
+               "supposition"
+              ]
+             }
+            },
+            "required": [
+             "what",
+             "piece",
+             "number",
+             "text"
+            ],
+            "type": "object"
+           }
+          ]
+         },
+         "repair": {
+          "enum": [
+           "hold normally",
+           "make an exception of",
+           "withdraw"
+          ]
+         },
+         "said": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "repair",
+         "member",
+         "other",
+         "changes"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "said": {
+     "additionalProperties": false,
+     "properties": {
+      "developer": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "holder of the case": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "owner": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ],
+     "type": "object"
+    },
+    "where": {
+     "enum": [
+      "within a piece",
+      "across pieces",
+      "in the case",
+      "between the case and the piece",
+      "among reports",
+      "under a supposition"
+     ]
+    }
+   },
+   "required": [
+    "form",
+    "kind",
+    "about",
+    "in",
+    "case",
+    "blocks",
+    "for_whom",
+    "owner",
+    "position",
+    "members",
+    "where",
+    "repairs",
+    "also",
+    "key",
+    "said"
+   ],
+   "type": "object"
+  },
+  "hole-missing-computation": {
+   "additionalProperties": false,
+   "properties": {
+    "about": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "blocks": {
+     "items": {
+      "$ref": "#/$defs/blocked"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "case": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "fingerprint": {
+         "$ref": "#/$defs/sha256"
+        },
+        "name": {
+         "anyOf": [
+          {
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "fingerprint"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "cases": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "expected": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "follows": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "holds": {
+             "minLength": 1,
+             "type": "string"
+            },
+            "outcome": {
+             "minLength": 1,
+             "type": "string"
+            },
+            "question": {
+             "minLength": 1,
+             "type": "string"
+            },
+            "value": {
+             "minLength": 1,
+             "type": "string"
+            }
+           },
+           "required": [
+            "value",
+            "question",
+            "outcome",
+            "holds"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "inputs": {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         "name": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "why": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "inputs",
+         "expected",
+         "why",
+         "follows"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "checks": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "check": {
+        "enum": [
+         "same again",
+         "inputs only",
+         "missing input",
+         "threshold side",
+         "one change",
+         "no clash"
+        ]
+       },
+       "said": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "check"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "contract": {
+     "const": {
+      "never": "a guess",
+      "or": "cannot tell, naming what is missing",
+      "returns": "one of the hole's returns, with grounds naming the inputs it used"
+     }
+    },
+    "definition": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "equation": {}
+       },
+       "required": [
+        "equation"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "source": {
+         "$ref": "#/$defs/statement"
+        },
+        "words": {
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "words",
+        "source"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "none": {
+         "const": true
+        }
+       },
+       "required": [
+        "none"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "for_whom": {
+     "enum": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ]
+    },
+    "form": {
+     "const": "hole/1"
+    },
+    "grade": {
+     "enum": [
+      1,
+      2,
+      3
+     ]
+    },
+    "in": {
+     "items": {
+      "$ref": "#/$defs/piece"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "inputs": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "takes": {
+          "enum": [
+           "so or not so",
+           "one of",
+           "an amount"
+          ]
+         },
+         "thing": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "unit": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "values": {
+          "items": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "thing",
+         "takes",
+         "values",
+         "unit"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "key": {
+     "$ref": "#/$defs/sha256"
+    },
+    "kind": {
+     "const": "missing computation"
+    },
+    "needed_by": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/statement"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "owner": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "position": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "type": "array"
+    },
+    "returns": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "type": "array",
+     "uniqueItems": true
+    },
+    "said": {
+     "additionalProperties": false,
+     "properties": {
+      "developer": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "holder of the case": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "owner": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ],
+     "type": "object"
+    },
+    "thing": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "thresholds": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "amount": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "comparison": {
+          "enum": [
+           "at least",
+           "more than",
+           "at most",
+           "less than"
+          ]
+         },
+         "input": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "unit": {
+          "anyOf": [
+           {
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "used_by": {
+          "items": {
+           "$ref": "#/$defs/statement"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "input",
+         "comparison",
+         "amount",
+         "unit",
+         "used_by"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    }
+   },
+   "required": [
+    "form",
+    "kind",
+    "about",
+    "in",
+    "case",
+    "blocks",
+    "for_whom",
+    "owner",
+    "position",
+    "thing",
+    "grade",
+    "returns",
+    "inputs",
+    "definition",
+    "contract",
+    "thresholds",
+    "cases",
+    "checks",
+    "needed_by",
+    "key",
+    "said"
+   ],
+   "type": "object"
+  },
+  "hole-missing-fact": {
+   "additionalProperties": false,
+   "properties": {
+    "about": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "blocks": {
+     "items": {
+      "$ref": "#/$defs/blocked"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "case": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "fingerprint": {
+         "$ref": "#/$defs/sha256"
+        },
+        "name": {
+         "anyOf": [
+          {
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "fingerprint"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "each_value": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "holds": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "outcome": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "question": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "range": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "question",
+         "outcome",
+         "holds"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "for_whom": {
+     "enum": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ]
+    },
+    "form": {
+     "const": "hole/1"
+    },
+    "in": {
+     "items": {
+      "$ref": "#/$defs/piece"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "key": {
+     "$ref": "#/$defs/sha256"
+    },
+    "kind": {
+     "const": "missing fact"
+    },
+    "may_be_unknown": {
+     "const": true
+    },
+    "needed_by": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/statement"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "owner": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "position": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "type": "array"
+    },
+    "said": {
+     "additionalProperties": false,
+     "properties": {
+      "developer": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "holder of the case": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "owner": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ],
+     "type": "object"
+    },
+    "shown_by": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "facts": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       "holds": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "outcome": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "question": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "question",
+       "facts",
+       "outcome",
+       "holds"
+      ],
+      "type": "object"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "standing_wanted": {
+     "items": {
+      "enum": [
+       "source",
+       "firmness"
+      ]
+     },
+     "type": "array",
+     "uniqueItems": true
+    },
+    "takes": {
+     "enum": [
+      "so or not so",
+      "one of",
+      "an amount"
+     ]
+    },
+    "thing": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "values": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "form",
+    "kind",
+    "about",
+    "in",
+    "case",
+    "blocks",
+    "for_whom",
+    "owner",
+    "position",
+    "thing",
+    "takes",
+    "values",
+    "unit",
+    "needed_by",
+    "each_value",
+    "may_be_unknown",
+    "standing_wanted",
+    "key",
+    "said"
+   ],
+   "type": "object"
+  },
+  "hole-missing-rule": {
+   "additionalProperties": false,
+   "properties": {
+    "about": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "blocks": {
+     "items": {
+      "$ref": "#/$defs/blocked"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "case": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "fingerprint": {
+         "$ref": "#/$defs/sha256"
+        },
+        "name": {
+         "anyOf": [
+          {
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "name",
+        "fingerprint"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "choice": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "readings": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "cites": {
+            "items": {
+             "$ref": "#/$defs/statement"
+            },
+            "type": "array"
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "value": {
+            "minLength": 1,
+            "type": "string"
+           }
+          },
+          "required": [
+           "value",
+           "text",
+           "cites"
+          ],
+          "type": "object"
+         },
+         "minItems": 2,
+         "type": "array"
+        }
+       },
+       "required": [
+        "readings"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "examples": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       "maxItems": 2,
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "for_whom": {
+     "enum": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ]
+    },
+    "form": {
+     "const": "hole/1"
+    },
+    "form_wanted": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "about": {
+          "items": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "kind": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "said": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "to": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "about",
+         "to",
+         "said"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "in": {
+     "items": {
+      "$ref": "#/$defs/piece"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "key": {
+     "$ref": "#/$defs/sha256"
+    },
+    "kind": {
+     "const": "missing rule"
+    },
+    "needed_by": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/blocked"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    },
+    "owner": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "position": {
+     "items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "type": "array"
+    },
+    "said": {
+     "additionalProperties": false,
+     "properties": {
+      "developer": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "holder of the case": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "owner": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "owner",
+      "holder of the case",
+      "developer"
+     ],
+     "type": "object"
+    },
+    "shown_by": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "facts": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       "holds": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "outcome": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "question": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "question",
+       "facts",
+       "outcome",
+       "holds"
+      ],
+      "type": "object"
+     },
+     "minItems": 1,
+     "type": "array"
+    },
+    "target": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "unsettled": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "thing": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "thing",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/not_worked_out"
+      }
+     ]
+    }
+   },
+   "required": [
+    "form",
+    "kind",
+    "about",
+    "in",
+    "case",
+    "blocks",
+    "for_whom",
+    "owner",
+    "position",
+    "target",
+    "unsettled",
+    "examples",
+    "form_wanted",
+    "choice",
+    "needed_by",
+    "key",
+    "said"
+   ],
+   "type": "object"
+  },
+  "hole-set": {
+   "additionalProperties": false,
+   "properties": {
+    "complete": {
+     "type": "boolean"
+    },
+    "engine": {
+     "additionalProperties": false,
+     "properties": {
+      "name": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "version": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "version"
+     ],
+     "type": "object"
+    },
+    "form": {
+     "const": "hole-set/1"
+    },
+    "holes": {
+     "items": {
+      "$ref": "#/$defs/hole"
+     },
+     "type": "array"
+    },
+    "limits": {
+     "items": {
+      "$ref": "#/$defs/limit"
+     },
+     "type": "array"
+    },
+    "not_mapped": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "from": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "said": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "from",
+       "said"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "of": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "answer": {
+         "minLength": 1,
+         "type": "string"
+        }
+       },
+       "required": [
+        "answer"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "questions": {
+         "items": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "minItems": 1,
+         "type": "array",
+         "uniqueItems": true
+        }
+       },
+       "required": [
+        "questions"
+       ],
+       "type": "object"
+      }
+     ]
+    },
+    "search": {
+     "additionalProperties": false,
+     "properties": {
+      "calls": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "questions": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "method": {
+          "enum": [
+           "size",
+           "proofs",
+           "bound",
+           "paired minimal sets",
+           null
+          ]
+         },
+         "question": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "question",
+         "method"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "settle": {
+       "enum": [
+        "answered",
+        "stable",
+        null
+       ]
+      }
+     },
+     "required": [
+      "calls",
+      "settle",
+      "questions"
+     ],
+     "type": "object"
+    },
+    "ways": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "complete": {
+        "type": "boolean"
+       },
+       "question": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "ways": {
+        "anyOf": [
+         {
+          "items": {
+           "items": {
+            "$ref": "#/$defs/sha256"
+           },
+           "minItems": 1,
+           "type": "array"
+          },
+          "type": "array"
+         },
+         {
+          "$ref": "#/$defs/not_worked_out"
+         }
+        ]
+       }
+      },
+      "required": [
+       "question",
+       "ways",
+       "complete"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "form",
+    "of",
+    "holes",
+    "ways",
+    "limits",
+    "not_mapped",
+    "complete",
+    "engine"
+   ],
+   "type": "object"
+  },
+  "limit": {
+   "additionalProperties": false,
+   "properties": {
+    "blocks": {
+     "items": {
+      "$ref": "#/$defs/blocked"
+     },
+     "type": "array"
+    },
+    "ends": {
+     "anyOf": [
+      {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "form": {
+     "const": "limit/1"
+    },
+    "how_far": {
+     "additionalProperties": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "type": "object"
+    },
+    "limit": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "next_steps": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "cost": {
+        "anyOf": [
+         {
+          "minLength": 1,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "step": {
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "step",
+       "cost"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "remains": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "items": {
+        "minLength": 1,
+        "type": "string"
+       },
+       "minItems": 1,
+       "type": "array"
+      }
+     ]
+    },
+    "threshold": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "width": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "form",
+    "limit",
+    "how_far",
+    "remains",
+    "next_steps",
+    "threshold",
+    "ends",
+    "width",
+    "blocks"
+   ],
+   "type": "object"
+  },
+  "not_worked_out": {
+   "additionalProperties": false,
+   "properties": {
+    "not worked out": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "not worked out"
+   ],
+   "type": "object"
+  },
+  "piece": {
+   "additionalProperties": false,
+   "properties": {
+    "fingerprint": {
+     "$ref": "#/$defs/sha256"
+    },
+    "piece": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "piece",
+    "version",
+    "fingerprint"
+   ],
+   "type": "object"
+  },
+  "sha256": {
+   "pattern": "^sha256:[0-9a-f]{64}$",
+   "type": "string"
+  },
+  "statement": {
+   "additionalProperties": false,
+   "properties": {
+    "number": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "minLength": 1,
+       "type": "string"
+      }
+     ]
+    },
+    "piece": {
+     "minLength": 1,
+     "type": "string"
+    },
+    "text": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "piece",
+    "number",
+    "text"
+   ],
+   "type": "object"
+  }
+ },
+ "$id": "hole-form/hole-1.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "anyOf": [
+  {
+   "$ref": "#/$defs/hole"
+  },
+  {
+   "$ref": "#/$defs/limit"
+  },
+  {
+   "$ref": "#/$defs/hole-set"
+  }
+ ],
+ "title": "The hole format: hole/1, limit/1 and hole-set/1"
+}

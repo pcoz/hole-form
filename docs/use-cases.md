@@ -1,0 +1,219 @@
+# hole-form use cases
+
+This document lists the situations in which the library is useful, and says for each one which part of the library does the work and what the developer has to supply. The [guide](guide.md) explains the library itself, and the [specification](specification.md) gives the format in full.
+
+## Summary
+
+The use cases fall into three groups.
+
+| Group | Use case | Main functions |
+|---|---|---|
+| Finding gaps in a decision function | An adaptive interview that avoids unnecessary questions | `find.facts`, `wrap.wrap` |
+| | Existing decision code used as it is | `wrap.wrap`, `views.interface` |
+| | An agent that fetches only the facts it needs | `find.facts`, `views.interface` |
+| | A check on decision code for incompleteness | `find.facts`, `find.clashes` |
+| | Test cases at thresholds | `cases.threshold_cases` |
+| | Boundaries nobody declared | `cases.boundaries`, `cases.derived_cases` |
+| | Tests for decision code that has none | `cases.boundary_map`, `cases.regression_cases`, `cases.rerun_cases` |
+| | Two versions compared | `cases.differences` |
+| | Other kinds of decision | `find.facts`, `wrap.wrap` |
+| Filling gaps safely | A brief for a developer | missing computation, `harness.run` |
+| | A language model that drafts answers | `fill.Desk`, `harness.run` |
+| | Each gap sent to the person who can fill it | `hole["said"]`, `for_whom` |
+| Managing a set of rules | An intake form, an API schema and agent tools generated from the rules | `views.interface` |
+| | A measure of readiness before going live | `views.readiness` |
+| | A record for audit | `record.Ledger` |
+| | Rules built up from the questions actually asked | `views.readiness`, `find.facts` |
+| | A common format for several engines | `form`, `engine.conform` |
+
+These use cases were tried on decision code that its authors did not write for the library: the SNAP screen of [OpenHand](https://github.com/fsecada01/openhand), an open-source benefits screener. The use cases below say what that trial showed.
+
+## Requirements
+
+The use cases in the first group need a **decision function**. This is a function that takes the facts known so far and returns either an answer or "cannot tell". Three conditions apply:
+
+- The facts are declared in advance, each with its name and the values it can take. An amount is declared with the thresholds that the rules use, with sample amounts, or with a range and a step within which the library finds the amounts that change the answer.
+- The function returns the same answer whenever it is given the same facts.
+- The function accepts a set of facts in which some are absent.
+
+The use cases in the second and third groups need an **engine**: a program that can say whether a proposed value, rule or repair closes a gap and whether it conflicts with anything. `wrap.wrap` makes a simple engine from a decision function. A program with its own reasoning implements the seven calls listed in the guide.
+
+## Finding gaps in a decision function
+
+The use cases in this group need only a decision function. The library questions the function from outside and reports what it finds.
+
+### A live interview
+
+**Situation.** A form, a chatbot or a call-centre script collects facts from a person in order to reach a decision. Most such scripts ask every question, including questions whose answers can no longer affect the outcome.
+
+**Use.** After each answer, call `find.facts` with the facts known so far. It returns the facts that can still change the outcome, what each value of each would decide, and the smallest groups of facts that settle the question. Ask for a fact from the smallest group, and stop when the question is settled.
+
+**What it does not claim.** A smallest group of facts that settles a question is not the same as the best order of asking. Facts differ in what they cost to obtain and in how likely each value is, and the library knows neither. `views.rank` orders the missing facts by the questions each would settle and by the groups it belongs to. That avoids questions that can no longer matter, and it is no proof that an interview is the shortest possible. A host that knows the cost of each fact can reorder the list.
+
+**Speed.** The method `"proofs"` finds the groups from the cases in which the question is still open. In tests on generated functions with five deciding facts, it finished in a few hundredths of a second at 20, 40 and 80 unknown facts, using between 50 and 270 calls of the decision function. The method `"size"` did not finish within 200,000 calls at 20 unknown facts. The time for a real function depends on how long that function takes to run.
+
+**What a trial on outside code showed.** The library was tried on OpenHand's SNAP screen. The screen answers as soon as three required facts are known, and treats every fact not yet stated as "no".
+
+- **An answer taken as final stops the interview too early.** The interview stopped after three questions, and for one of three invented applicants a fact *never asked* would have changed the answer.
+- **The stability check asks on.** `find.stable` checks whether an answer would change if further facts were supplied, and an interview that uses it asks on until no group of further facts changes the answer.
+- **Some amounts cannot be declared as thresholds.** For that applicant the amount at which the medical costs change the answer (216 dollars) is worked out by the screen from several inputs.
+- **Ranges find them.** Each amount of the screen but the size of the household was declared by a range and a step, with no threshold or sample of its own. The search found the amounts at which the answer changes in each state it visited.
+
+The interview for that applicant then asked 11 questions and ended with the answer the screen gives for every fact the applicant holds, `likely_eligible`.
+
+| Check | Calls |
+|---|---|
+| The last stability check for that applicant, stable over the amounts found | 408 |
+| The last stability check for a second applicant, a parent in Ohio | 82,872 |
+| Each check that found a change | 121 to 1,516, in under a fifth of a second |
+
+**Limits met in the trial.**
+
+- **Cost before the first answer.** Before the screen answers, each step of the interview uses the whole limit of 100,000 calls, which took 5 to 18 seconds a step. Showing that a fact never changes the answer takes one call for each state of the other facts, and the screen has one such fact.
+- **"Stable" means stable over the amounts that halving found** in each state. Halving cannot show that no further change lies between two amounts that give the same answer.
+- **One amount is varied at a time.** A change that needs two amounts to move together, where neither moves the answer while the other is unstated, is not seen.
+
+This use case suits a decision function whose amounts can each be given a range and a step, with a spread of starting amounts fine enough for the stretches in which its answers differ.
+
+### Existing decision code
+
+**Situation.** A team has decision code that works: an eligibility check, a pricing rule, an approval policy. The code answers when it has all the facts, and nobody has written down which facts it needs or when.
+
+**Use.** Write a short adapter that calls the existing function and returns its result, mapping "unknown" to "cannot tell". Declare the facts it reads. `wrap.wrap` then gives the missing facts for any case, and `views.interface` gives the list of facts as a schema. The rules stay in the language and form they were written in.
+
+### An agent that fetches only what it needs
+
+**Situation.** An agent built on a language model has tools that fetch facts: a customer record, an order history, a credit check. Without guidance it either calls every tool or guesses.
+
+**Use.** `views.interface` gives one tool description for each fact. `find.facts` says which few facts settle the question in hand. The agent is told to fetch those facts, and the decision is then made by the decision function with the facts fetched.
+
+### A check on decision code for incompleteness
+
+**Situation.** Decision code often has cases its authors did not think of. Such a case usually shows up in production, when a real person meets it.
+
+**Use.** The search reports three things about the code itself:
+
+- **Cases the code cannot decide.** A question that stays open whatever facts are supplied is reported as a missing rule, with the class of cases concerned. This is a branch the code does not handle.
+- **Inputs that never matter.** A declared fact that cannot change any outcome is not reported as missing in any state. Comparing the declared facts with the facts ever reported shows inputs the code reads and ignores.
+- **Rules that conflict.** Given a function that says whether a set of statements can all hold, `find.clashes` returns the smallest conflicting sets and, for each, what withdrawing each member would leave.
+
+These checks can run in a test suite, so that a change to the rules which opens a gap fails before release.
+
+### Test cases at thresholds
+
+**Situation.** Rules with amounts go wrong most often at the boundary: "at least 730 days" coded as "more than 730 days".
+
+**Use.** `cases.threshold_cases` takes the thresholds a rule uses and returns the cases just under, at and just over each, with the value the rule's own comparison fixes for each case. The cases can be used to test any function, with or without the rest of the library.
+
+### Boundaries nobody declared
+
+**Situation.** Decision code often compares an amount that it works out from several inputs: a net income after deductions, a price after a discount and a voucher. The amount of each input at which the answer changes depends on the other inputs, and it is written in no table. Nobody can declare it in advance, and a search that tries only declared amounts never meets it.
+
+**Use.**
+
+- `cases.boundaries` takes the decision function, the facts held and one amount with a range and a step. It calls the function at starting amounts spread over the range and halves every gap whose ends give different answers, until the two amounts of each boundary are *one step apart*. Each boundary comes with its two cases and the answers the function gave.
+- `cases.derived_cases` does the same for a threshold on the worked-out amount itself, given the developer's function that works it out.
+- An amount declared to the search by a range and a step has its boundaries found in each state the search visits, so an interview asks for it where it can change the answer.
+
+**What the trial showed.** On the benefits screener, `cases.boundaries` found the change for the applicant at medical costs of 216 dollars, from the declared range of 0 to 10,000 dollars, in 19 calls and 0.14 s. No amount was supplied by hand.
+
+### Tests for decision code that has none
+
+**Situation.** Much decision code has no tests, or tests written at round amounts that miss the points where the code changes its answer. Nobody notices when a later edit moves one of those points.
+
+**Use.** `cases.boundary_map` finds the boundaries along each amount declared by range, in each of a list of states chosen by the developer. `cases.regression_cases` turns the cases either side of each boundary into a stored set of plain JSON, the same bytes on every run, which can be kept beside the code. `cases.rerun_cases` runs the stored set against the function as it now is and names each case whose answer has changed. On generated functions, a boundary moved by one step was caught by the cases either side of it and by no others.
+
+**What the trial showed.** The map of the screener along income, for household sizes 1 to 9 in Ohio, in 27 states, found 36 boundaries in 848 calls and under a second. It holds every gross income limit of the screener's own table to the cent. It also holds 18 boundaries at amounts that appear in none of the screener's tables, such as the income at which a household of one with an elderly member passes from `likely_eligible` to `undetermined` (1,933.75 to 1,933.76 dollars).
+
+### Two versions compared
+
+**Situation.** A rule is rewritten, or code is ported to another language or framework, and the new version should give the same answers as the old one.
+
+**Use.** `cases.differences` makes a boundary map of each version over the same facts and states, puts every case of either map to both, and returns the cases where the two give different answers. Each case it returns can be checked by calling both versions directly. On generated pairs that differed in one planted respect (a boundary moved, "at least" changed to "more than", an input ignored), it returned at least one such case for every pair, and it returned none for pairs that were the same function written two ways.
+
+### Other kinds of decision
+
+The search does not depend on what the decision is about. It applies wherever a function goes from facts to a decision:
+
+| Setting | Question asked | Facts |
+|---|---|---|
+| Triage | Which queue does this case go to? | Symptoms, history, urgency |
+| Access control | May this user perform this action? | Role, resource, context. The missing facts are what must still be established |
+| Pricing and discounts | Which price applies? | Customer type, quantity, dates |
+| Diagnosis | Which fault is this? | Observations and test results. The search gives the next test worth running |
+| Deployment gates | May this release go out? | Test results, approvals, change windows |
+| Compliance checks | Does this transaction need review? | Amount, parties, jurisdiction |
+| Configuration | Is this configuration valid? | Settings. A conflict is reported as a clash |
+
+## Filling gaps safely
+
+The use cases in this group concern what happens once a gap is known: who is asked, what they are sent and how their answer is checked before it is used.
+
+### A brief for a developer
+
+**Situation.** A rule calls for a calculation that nobody has written, such as whether a tenancy ran two years or more.
+
+**Use.** The gap is reported as a missing computation. It states what the function returns, its inputs, the thresholds the rules use, the test cases around those thresholds and the checks the function must pass. A developer writes the function against that brief. `harness.run` tests the function against the same cases and checks, and the function supplies values only after a named developer has registered it.
+
+### A language model that drafts answers
+
+**Situation.** A language model can draft a missing rule or write a missing function quickly. Its output cannot be used unchecked.
+
+**Use.** The model is given the hole, the sentence addressed to the relevant person, and the earlier proposals that were refused, with the reasons. Its reply is read for three fields only. The engine checks whether the proposal closes the gap and whether it conflicts with anything. A rule, a repair or a function then waits until a named person confirms it. The test cases for a function come from the rules, so the model does not write its own tests.
+
+### Each gap sent to the person who can fill it
+
+**Situation.** When a system cannot decide, the person who notices is rarely the person who can fix it.
+
+**Use.** Each hole names who can fill it: the holder of the case for a missing fact, the developer for a missing calculation, and the owner of the rules for a missing rule or a conflict between rules. `hole["said"]` holds a sentence written for each of them. The holder is told what each possible answer would decide. The developer is given the contract and the test cases. The owner is asked what the rule should be, or which of two readings is meant.
+
+## Managing a set of rules
+
+The use cases in this group concern a set of rules as a whole: what a host has to collect for it, how near it is to being usable and what record it leaves.
+
+### An intake form, an API schema and agent tools generated from the rules
+
+**Situation.** The form that collects facts and the rules that use them are usually written separately, and they drift apart. The form asks for facts the rules no longer use, and the rules come to need facts the form never asks for.
+
+**Use.** `views.interface` takes the holes of a set of rules over its questions and returns the facts a host system must collect. It gives them as a table, as a JSON Schema for a form or an API, and as tool descriptions for an agent. All three are generated from one list, and each fact is traced to the rules that need it.
+
+### A measure of readiness before going live
+
+**Situation.** A team has to decide whether a new set of rules is ready to be relied on.
+
+**Use.** `views.readiness` takes the questions the rules must answer and reports how many gaps remain, of which kinds, which questions each gap blocks, who has to act, and which single filling would unblock the most. The count falls as gaps are filled.
+
+### A record for audit
+
+**Situation.** In lending, insurance, benefits and tax, an organisation may have to show afterwards what a decision rested on, including anything that was supplied or decided along the way.
+
+**Use.** `record.Ledger` records each proposal, what the engine checked, who confirmed it and when. Withdrawing a filling states which gaps reopen, and `record.check_reopening` compares that with what the engine then finds. A filling made against an earlier version of the rules is listed as needing to be checked again.
+
+### Rules built up from the questions actually asked
+
+**Situation.** Writing a complete set of rules before any use is slow, and much of the effort goes on cases that never arise.
+
+**Use.** Start with a small set of rules and the questions that real cases raise. Each gap shows what to add next, and the readiness report shows how much remains for the questions asked so far.
+
+### A common format for several engines
+
+**Situation.** An organisation has more than one program that reasons with rules, and each reports what it lacks in its own way.
+
+**Use.** Each program reports its gaps in the format this library defines. A filler written once, such as a form put to a person or a function behind the harness, then serves all of them. `engine.conform` checks that a program uses the format correctly.
+
+## Limitations
+
+- **An answer given early is final only by default.** With the default `settle="answered"` the search takes any answer as final. `find.stable` and the option `settle="stable"` check whether an answer would change. Showing an answer stable takes one call for each state reached from what is known, so on a large function the check can stop at its limit with the answer shown neither stable nor changed. The option `settle="stable"` has this cost for every stable answer it meets, and on the worked example it spent the whole limit before it could report a hole.
+- **Some results take one call for each state.** Showing that a fact never changes the answer, and, for a function that changes a settled answer, that every way has been found, take a call for each state or set concerned. The search finds the facts that matter early and reports what it confirmed. Where the limit comes first, a limit notice names what remains.
+- **A gap is found only among declared facts and asked questions.** A fact the developer did not declare, or a question nobody asked, produces no report.
+- **A report is as reliable as the function that was questioned.** If the decision function is wrong, the gaps found for it describe that wrong function.
+- **Each call of the search costs one call of the decision function.** A few hundred calls of a slow function take a long time.
+- **Amounts are tried only where the declaration allows.** An amount declared with thresholds or samples is tried at those amounts. An amount declared by a range and a step is tried at amounts on its grid, found by halving.
+- **Halving cannot show that no further boundary exists between two amounts that give the same answer.** The answer may change and change back inside such a gap. A result lists the gaps it did not examine and makes no claim about them. A gap whose ends differ may also hold more boundaries than halving finds.
+- **One amount is varied at a time, with the others held.** A change that needs two amounts to move together is not seen where neither moves the answer while the other is unstated. On generated functions, an interview with amounts declared by range ended with the wrong answer in 1 of 600 cases for this reason.
+- **Each boundary costs calls.** A search makes the starting amounts plus at most one call for each halving that the range and step imply, for each boundary found. Under the finder these searches are made again in each state visited.
+- **A comparison of two versions tries only their boundary cases.** Two versions that differ only away from both versions' boundaries are not told apart.
+- **The method `"proofs"` gives way to the method `"size"`** when a function's answer changes back after being settled.
+- **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and an unclosed gap. A named person has to confirm that a rule says what its owner meant.
+
+Copyright © 2026 Edward Chalk (edward.chalk@sapientronic.ai). Released under the MIT licence; see [LICENSE](../LICENSE).

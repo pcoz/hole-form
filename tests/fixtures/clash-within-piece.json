@@ -1,0 +1,36 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "clash",
+  "about": [],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": null,
+  "blocks": [{"question": "Is the deposit to be returned in full?", "stands": "refused"}],
+  "for_whom": "owner",
+  "owner": "Dana Levi",
+  "position": [2],
+  "members": [
+   {"what": "statement", "piece": "tenancy-deposit", "number": 5, "text": "A tenant who left without written notice forfeits one month of the deposit.",
+    "owner": "Dana Levi", "source": null, "firmness": null},
+   {"what": "statement", "piece": "tenancy-deposit", "number": 2, "text": "A tenant who gave written notice and left the flat as let is owed the deposit in full.",
+    "owner": "Dana Levi", "source": null, "firmness": null}
+  ],
+  "where": "within a piece",
+  "repairs": [
+   {"repair": "hold normally",
+    "member": {"what": "statement", "piece": "tenancy-deposit", "number": 5, "text": "A tenant who left without written notice forfeits one month of the deposit."},
+    "other": null,
+    "changes": [{"question": "Is the deposit to be returned in full?", "from": "refused", "to": "yes"}]},
+   {"repair": "make an exception of",
+    "member": {"what": "statement", "piece": "tenancy-deposit", "number": 5, "text": "A tenant who left without written notice forfeits one month of the deposit."},
+    "other": {"what": "statement", "piece": "tenancy-deposit", "number": 2, "text": "A tenant who gave written notice and left the flat as let is owed the deposit in full."},
+    "changes": {"not worked out": "the engine has not tried this repair through its reasoning"}},
+   {"repair": "withdraw",
+    "member": {"what": "statement", "piece": "tenancy-deposit", "number": 5, "text": "A tenant who left without written notice forfeits one month of the deposit."},
+    "other": null,
+    "changes": [{"question": "Is the deposit to be returned in full?", "from": "refused", "to": "yes"}]}
+  ],
+  "also": []
+ }
+}

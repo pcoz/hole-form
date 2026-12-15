@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430" role="img" aria-label="hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing">
+<title>hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/></marker></defs>
+<rect x="0.5" y="0.5" width="979" height="429" rx="10" fill="#ffffff" stroke="#d5dce4"/>
+<text x="490.0" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1c2430" text-anchor="middle" >One format for what is missing, between the programs that reason and everyone who can help</text>
+<rect x="20" y="78" width="250" height="64" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="145" y="105" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A rules engine</text>
+<text x="145" y="124" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >implements seven calls</text>
+<line x1="272" y1="110" x2="347" y2="205" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="20" y="178" width="250" height="64" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="145" y="205" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >An existing decision function</text>
+<text x="145" y="224" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >wrapped as it stands</text>
+<line x1="272" y1="210" x2="347" y2="205" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="20" y="278" width="250" height="64" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="145" y="305" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >Several engines</text>
+<text x="145" y="324" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >all report in the same format</text>
+<line x1="272" y1="310" x2="347" y2="205" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="350" y="92" width="230" height="226" rx="8" fill="#fff6df" stroke="#d9b64a" stroke-width="1.2"/>
+<text x="465" y="122" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#1f5f8b" text-anchor="middle" >hole-form</text>
+<text x="465" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the format of a hole</text>
+<text x="465" y="177" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the sentence that asks for it</text>
+<text x="465" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >checks on a proposed answer</text>
+<text x="465" y="227" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >tests for proposed code</text>
+<text x="465" y="252" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the record of fillings</text>
+<text x="465" y="277" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="middle" >the finder</text>
+<rect x="660" y="52" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="72" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >People</text>
+<text x="674" y="89" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >each gap goes to who can fill it, in their words</text>
+<line x1="582" y1="205" x2="657" y2="76" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="112" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="132" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >Host systems</text>
+<text x="674" y="149" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >intake forms and API schemas made from the rules</text>
+<line x1="582" y1="205" x2="657" y2="136" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="172" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="192" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >Agents</text>
+<text x="674" y="209" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >tools that fetch only the facts a question needs</text>
+<line x1="582" y1="205" x2="657" y2="196" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="232" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="252" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >Language models</text>
+<text x="674" y="269" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >drafts of rules and code, checked before use</text>
+<line x1="582" y1="205" x2="657" y2="256" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="292" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="312" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >Developers</text>
+<text x="674" y="329" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >a brief with inputs, thresholds and test cases</text>
+<line x1="582" y1="205" x2="657" y2="316" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="352" width="300" height="48" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="674" y="372" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="start" >Auditors</text>
+<text x="674" y="389" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="start" >who proposed and who confirmed each answer</text>
+<line x1="582" y1="205" x2="657" y2="376" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="465" y="352" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >The engine decides what closes a hole.</text>
+<text x="465" y="368" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >A named person confirms a rule, a repair or code.</text>
+</svg>

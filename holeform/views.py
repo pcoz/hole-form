@@ -1,0 +1,246 @@
+"""Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
+
+Views built from holes (specification 5). The interface of a piece over a set of questions is given as a table, a
+JSON Schema and a list of tools, all made from one list of rows. The readiness report counts what still blocks each
+question. Each view is a pure function of a hole set and, for readiness, a ledger. No view calls the engine, and
+each prints the two limitations.
+
+A view names a hole by the piece's phrases and, within one listing, by its ordinal. Keys and positions are not
+printed.
+"""
+import re
+
+from . import LIMITS, form, words
+
+SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
+
+
+class ViewError(ValueError):
+    pass
+
+
+# --- the interface (5.1) --------------------------------------------------------------------------------------
+
+def property_name(phrase):
+    """Lower case, runs of other characters to one underscore, no underscore at either end."""
+    name = re.sub(r"[^a-z0-9]+", "_", phrase.lower()).strip("_")
+    return name or "fact"
+
+
+def _takes_words(x):
+    if x["takes"] == "an amount":
+        return "an amount" + words.in_unit(x.get("unit"))
+    if x["takes"] == "one of":
+        return "one of %s" % words.join([words.q(v) for v in x["values"]], "or")
+    return "so or not so"
+
+
+def rows(hole_set):
+    """The facts a host must supply, one row each, in the order of the holes (1.8), from one source."""
+    form.check(hole_set)
+    for h in hole_set["holes"]:
+        if h["case"] is not None:
+            raise ViewError("The interface is made from a hole set with no case. This set holds a hole of a case.")
+    questions = form.questions_of(hole_set)
+    out, by_thing = [], {}
+
+    def add(thing, spec, needed_by, blocks, worked_out_from):
+        if thing in by_thing:
+            row = by_thing[thing]
+            for r in needed_by:
+                if r not in row["needed_by"]:
+                    row["needed_by"].append(r)
+            for q in blocks:
+                if q not in row["questions"]:
+                    row["questions"].append(q)
+            row["questions"] = [q for q in questions if q in row["questions"]]
+            for w in worked_out_from:
+                if w not in row["worked_out_from"]:
+                    row["worked_out_from"].append(w)
+            return
+        row = {"fact": thing, "takes": spec["takes"], "values": list(spec["values"]), "unit": spec["unit"],
+               "needed_by": list(needed_by), "questions": [q for q in questions if q in blocks],
+               "supplied_by": "holder of the case", "worked_out_from": list(worked_out_from)}
+        by_thing[thing] = row
+        out.append(row)
+
+    for h in hole_set["holes"]:
+        blocks = [b["question"] for b in h["blocks"]]
+        nb = h["needed_by"] if isinstance(h.get("needed_by"), list) and h["kind"] != "missing rule" else []
+        if h["kind"] == "missing fact":
+            add(h["thing"], h, nb, blocks, [])
+        elif h["kind"] == "missing computation" and h["grade"] in (1, 2) and isinstance(h["inputs"], list):
+            for x in h["inputs"]:
+                add(x["thing"], x, nb, blocks, [h["thing"]])
+    names, used = [], set()
+    for row in out:
+        base = property_name(row["fact"])
+        name, n = base, 1
+        while name in used:
+            n += 1
+            name = "%s_%d" % (base, n)
+        used.add(name)
+        names.append(name)
+        row["name"] = name
+        row["needed"] = ("for every question" if row["questions"] == questions else
+                         "for %s" % words.join([words.q(q) for q in row["questions"]]))
+    return out
+
+
+def _description(row):
+    parts = ["The fact %s takes %s." % (words.q(row["fact"]), _takes_words(row))]
+    if row["needed_by"]:
+        parts.append(words.stop("It is needed by %s" % words.join([words.statement(r) for r in row["needed_by"]])))
+    if row["worked_out_from"]:
+        parts.append(words.stop("It is used to work out %s" % words.join([words.q(t) for t in row["worked_out_from"]])))
+    parts.append(words.stop("It is needed %s" % row["needed"]))
+    parts.append("A holder of the case who does not know it may say so.")
+    return " ".join(parts)
+
+
+def _property(row):
+    p = {"title": row["fact"], "description": _description(row), "type": "string"}
+    if row["takes"] == "an amount":
+        if row["unit"]:
+            p["x-unit"] = row["unit"]
+    else:
+        p["enum"] = list(row["values"])
+    return p
+
+
+def interface(hole_set):
+    """The interface as a table, a JSON Schema (Draft 2020-12) and a list of tools, made from one list of rows."""
+    rs = rows(hole_set)
+    table = [{"fact": r["fact"], "takes": _takes_words(r),
+              "needed_by": ["statement %s of %s: %s" % (r2["number"], r2["piece"], r2["text"])
+                            for r2 in r["needed_by"]],
+              "for the questions": list(r["questions"]), "needed": r["needed"], "supplied by": r["supplied_by"],
+              "worked out from": list(r["worked_out_from"])} for r in rs]
+    schema = {
+        "$schema": SCHEMA_DIALECT,
+        "title": "The facts a host must supply",
+        "description": "The schema has one property for each fact. No property is required, because the holder of "
+                       "the case may not know a fact. " + " ".join(LIMITS),
+        "type": "object",
+        "properties": {r["name"]: _property(r) for r in rs},
+        "additionalProperties": False,
+        "x-order": [r["name"] for r in rs],
+        "x-needed-for": {r["name"]: list(r["questions"]) for r in rs},
+        "x-limits": list(LIMITS),
+    }
+    tools = [{"name": r["name"], "description": "Fetch this fact from the holder of the case. " + _description(r),
+              "inputSchema": {"type": "object", "properties": {r["name"]: _property(r)},
+                              "additionalProperties": False}} for r in rs]
+    return {"table": table, "schema": schema, "tools": tools, "limits": list(LIMITS)}
+
+
+def interface_text(hole_set):
+    view = interface(hole_set)
+    n = len(view["table"])
+    lines = ["A host must supply %d %s." % (n, "fact" if n == 1 else "facts"), ""]
+    for i, row in enumerate(view["table"], 1):
+        lines.append("%d. %s" % (i, row["fact"]))
+        lines.append("   Takes: %s." % row["takes"])
+        if row["needed_by"]:
+            lines.append(words.stop("   Needed by: %s" % "; ".join(row["needed_by"])))
+        if row["worked out from"]:
+            lines.append(words.stop("   Used to work out: %s" % "; ".join(row["worked out from"])))
+        lines.append(words.stop("   For the questions: %s" % "; ".join(row["for the questions"])))
+        lines.append(words.stop("   Needed %s" % row["needed"]))
+        lines.append("   Supplied by: the %s." % row["supplied by"])
+    lines += ["", "Limitations"] + ["- %s" % x for x in LIMITS]
+    return "\n".join(lines) + "\n"
+
+
+# --- the readiness report (5.2) ---------------------------------------------------------------------------------
+
+def rank(hole_set):
+    """Holes ranked for the next filling: by the questions each settles alone, then by the questions it lies on a
+    way to settling, then in the order of 1.8."""
+    singles, on_way = {}, {}
+    for w in hole_set["ways"]:
+        if not isinstance(w["ways"], list):
+            continue
+        for k in {k for way in w["ways"] for k in way}:
+            on_way[k] = on_way.get(k, 0) + 1
+        for k in {way[0] for way in w["ways"] if len(way) == 1}:
+            singles[k] = singles.get(k, 0) + 1
+    holes = hole_set["holes"]
+    order = {h["key"]: i for i, h in enumerate(holes)}
+    return sorted(holes, key=lambda h: (-singles.get(h["key"], 0), -on_way.get(h["key"], 0), order[h["key"]])), \
+        singles, on_way
+
+
+def readiness(hole_set, ledger=None, since=0):
+    """The readiness report of a hole set: counts, questions, the next filling, ready, the trail and the two
+    limitations."""
+    form.check(hole_set)
+    holes = hole_set["holes"]
+    questions = form.questions_of(hole_set)
+    names = dict(zip([h["key"] for h in holes], words.listed(holes)))
+    counts = {"by kind": {k: sum(1 for h in holes if h["kind"] == k) for k in form.KINDS},
+              "by party": {a: sum(1 for h in holes if h["for_whom"] == a) for a in form.ADDRESSEES},
+              "limit notices": len(hole_set["limits"]),
+              "not mapped": len(hole_set["not_mapped"])}
+    qrows = []
+    for q in questions:
+        blockers = [names[h["key"]] for h in holes if q in [b["question"] for b in h["blocks"]]]
+        limits = [n["limit"] for n in hole_set["limits"] if q in [b["question"] for b in n["blocks"]]]
+        state = "not reached" if limits else "blocked" if blockers else "ready"
+        qrows.append({"question": q, "stands": state, "holes": blockers, "limits": limits})
+    ranked, singles, on_way = rank(hole_set)
+    exact = all(w["complete"] for w in hole_set["ways"])
+    nxt = None
+    if ranked:
+        top = ranked[0]
+        if hole_set["limits"]:
+            said = ("The hole set carries a limit notice. The ranking rests on what was found before the search "
+                    "stopped, and no filling is named as the best.")
+        elif exact:
+            said = "No other single filling would settle more questions."
+        else:
+            said = "The search for ways was not complete for every question. The ranking is therefore approximate."
+        nxt = {"hole": names[top["key"]], "to": top["for_whom"],
+               "settles alone": singles.get(top["key"], 0), "on a way to": on_way.get(top["key"], 0),
+               "exact": exact, "limited": bool(hole_set["limits"]), "said": said}
+    ready = (not holes and not hole_set["limits"] and hole_set["complete"] and not hole_set["not_mapped"])
+    trail = []
+    if ledger is not None:
+        for e in ledger.entries[since:]:
+            if e["closes"] or e["opens"]:
+                trail.append({"entry": e["entry"], "kind": e["kind"], "closed": len(e["closes"]),
+                              "opened": len(e["opens"]),
+                              "by": (e["confirmed_by"] or {}).get("name") or e["proposed_by"].get("name"),
+                              "when": e["when"]})
+    return {"counts": counts, "questions": qrows, "next": nxt, "ready": ready, "trail": trail,
+            "limits": list(LIMITS)}
+
+
+def _holes(n):
+    return "1 hole" if n == 1 else "%d holes" % n
+
+
+def readiness_text(hole_set, ledger=None, since=0):
+    r = readiness(hole_set, ledger, since)
+    c = r["counts"]
+    lines = ["Readiness: %s." % ("ready" if r["ready"] else "not ready"), "",
+             "Holes by kind: %s." % "; ".join("%s %d" % (k, n) for k, n in c["by kind"].items()),
+             "Holes by party: %s." % "; ".join("the %s %d" % (k, n) for k, n in c["by party"].items()),
+             "Limit notices: %d. Not mapped: %d." % (c["limit notices"], c["not mapped"]), ""]
+    for row in r["questions"]:
+        lines.append("%s: %s" % (row["stands"][0].upper() + row["stands"][1:], row["question"]))
+        for h in row["holes"]:
+            lines.append(words.stop("   Blocked by %s" % h))
+        for x in row["limits"]:
+            lines.append("   Limit reached: %s" % x)
+    if r["next"]:
+        n = r["next"]
+        lines += ["", "%s: %s, from the %s. %s" % ("First in the ranking" if n["limited"] else "Next filling",
+                                                   n["hole"], n["to"], n["said"])]
+    if r["trail"]:
+        lines.append("")
+    for t in r["trail"]:
+        lines.append("At %s the %s entry for a %s from %s closed %s and opened %s." % (
+            t["when"], t["entry"], t["kind"], t["by"], _holes(t["closed"]), _holes(t["opened"])))
+    lines += ["", "Limitations"] + ["- %s" % x for x in LIMITS]
+    return "\n".join(lines) + "\n"

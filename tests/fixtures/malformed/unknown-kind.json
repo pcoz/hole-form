@@ -1,0 +1,4 @@
+{"heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "plant": "A hole of a kind not among the four.", "fault": "kind",
+ "hole": {"form": "hole/1", "kind": "missing hunch", "about": ["the tenant gave written notice"], "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}], "case": {"name": "Flat 4, Elm Road", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"}, "blocks": [{"question": "Is the deposit to be returned in full?", "stands": "open"}],
+  "for_whom": "holder of the case", "owner": "Dana Levi", "position": [3], "thing": "the tenant gave written notice"}}

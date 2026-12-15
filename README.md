@@ -1,0 +1,297 @@
+# hole-form
+
+**hole-form is a standardised representation of a system's knowledge deficits, together with the means of discovering them, communicating them, resolving them and recording them.**
+
+A program that decides things by rule is often short of something it needs: a fact about the case, a calculation or a rule. Most programs treat that as an error, an empty value or a silent default. hole-form treats it as a structured object, called a **hole**, which says what is missing, which questions are waiting for it, who can supply it and how an answer will be tested. The object can be passed between systems, answered by whoever is able to answer it, checked and recorded.
+
+In conventional software, interfaces are defined through which systems communicate *what they know*. With holes, interfaces can be derived through which systems communicate **what they do not know**.
+
+## Where to start
+
+| If you are | Start with | Then |
+|---|---|---|
+| **A developer** who wants to try it | The [Quickstart](docs/quickstart.md), five minutes | The [Guide](docs/guide.md) |
+| **An architect** weighing the idea | The book, [Holes as Values](ebook/index.md) | The [Specification](docs/specification.md) |
+| **An analyst** asking what it is good for | The [Use cases](docs/use-cases.md) | The programs in `examples/` |
+
+## Installation
+
+```
+pip install hole-form
+```
+
+The package is imported as `holeform`. It needs Python 3.10 or later and uses only the standard library.
+
+## Example
+
+The quickest thing to try needs only a function you already have. A shop's delivery charge depends on three facts:
+
+- **the delivery zone**;
+- **whether the customer is a member**;
+- **the order total**.
+
+The function `charge` below decides whether a charge is owed and returns `None` when it cannot tell. It was not written to say what it is missing. The finder works that out by calling it, and the list of what is missing shrinks as the facts of an order arrive.
+
+```python
+from decimal import Decimal
+
+from holeform import find
+
+QUESTION = "Is a delivery charge owed?"
+FACTS = [
+    {"name": "the delivery zone", "takes": "one of", "values": ["near", "far"]},
+    {"name": "the customer is a member", "takes": "so or not so"},
+    {"name": "the order total", "takes": "an amount", "unit": "euro",
+     "thresholds": [{"comparison": "at least", "amount": "50.00"}]},
+]
+
+
+def charge(facts):
+    """Far deliveries are charged. Near ones are free for members and for orders of 50.00 or more."""
+    zone = facts.get("the delivery zone")
+    member = facts.get("the customer is a member")
+    total = facts.get("the order total")
+    if zone == "far":
+        return "yes"
+    if zone == "near" and (member == "so" or (total is not None and Decimal(total) >= 50)):
+        return "no"
+    if zone == "near" and member == "not so" and total is not None:
+        return "yes"
+    return None
+
+
+# The facts of one order, as they arrive.
+ARRIVING = [("the delivery zone", "near"), ("the customer is a member", "not so"), ("the order total", "62.40")]
+
+known = {}
+for name, value in [(None, None)] + ARRIVING:
+    if name:
+        known[name] = value
+        print("Supplied: %s: %s." % (name, value))
+    holes = find.facts(charge, FACTS, QUESTION, known, piece="delivery-charges", case="Order 123")
+    if not holes["complete"]:
+        raise SystemExit(holes["limits"][0]["limit"])    # an unfinished search is not "nothing missing"
+    missing = [h["thing"] for h in holes["holes"]]
+    print("  Answer: %s. Still missing: %s." % (charge(known) or "cannot tell", ", ".join(missing) or "nothing"))
+```
+
+It prints:
+
+```
+  Answer: cannot tell. Still missing: the delivery zone, the customer is a member, the order total.
+Supplied: the delivery zone: near.
+  Answer: cannot tell. Still missing: the customer is a member, the order total.
+Supplied: the customer is a member: not so.
+  Answer: cannot tell. Still missing: the order total.
+Supplied: the order total: 62.40.
+  Answer: no. Still missing: nothing.
+```
+
+Four things are worth noticing:
+
+- **The function was not changed.** The finder called it with different facts filled in and worked out which of them could still change the answer.
+- **"Cannot tell" is an answer.** At each step the program knows that it does not yet know, and it knows what it is waiting for.
+- **The case has a name.** `case="Order 123"` gives each hole the same identity as the order develops. Without a name the library identifies the case by the facts known so far, and a hole's key then changes as facts arrive.
+- **Each missing fact is a hole.** Besides its name, each one carries the sentence that asks a person for it, what each of its values would decide, and the cases that show it matters. The [Quickstart](docs/quickstart.md) goes through them.
+
+**An answer already given is taken as settled by default.** Here `charge` says "cannot tell" until it has what it needs. A function that answers early, on an assumption about a fact nobody stated, is a different matter, and it is where the library is most useful: `find.stable`, or the option `settle="stable"`, investigates whether supplying further facts could change an answer the function has already given.
+
+## Introduction
+
+Some programs answer questions by applying written rules to the facts of a case:
+
+- a tenancy system decides whether a landlord may keep part of a deposit;
+- a claims system decides whether a claim is covered;
+- a benefits screener decides whether a household is likely to be eligible.
+
+Sooner or later such a program meets a question it **cannot answer**, usually for one of four reasons:
+
+1. **A fact is missing.** Something about the case was never supplied.
+2. **A calculation is missing.** The rules call for a calculation that was never written.
+3. **A rule is missing.** The rules do not cover the situation.
+4. **Two rules clash.** They contradict each other.
+
+Most programs handle this badly. They return an error or a vague "unable to determine", and somebody has to work out what went wrong. The person who could have fixed the problem in a minute, such as the tenant who knows when the notice was given, is *never asked*.
+
+A second kind of program is worse off. It gives an answer every time, and nobody can tell which of its answers rest on a fact that was never asked for.
+
+> **A short book, [Holes as Values](ebook/index.md), explains the idea in full:** where it comes from, what a standard form for missing knowledge provides, and the kinds of system that can be built on it. The sections below are a summary.
+
+## Holes
+
+In several programming languages a programmer can leave part of a program unwritten and mark the place. The compiler calls the gap a **hole**, says what would fit there and checks whatever is put in it.
+
+**hole-form applies the same idea to a program that makes decisions.** When such a program meets a gap in what it knows while answering a question, it writes a short report of it. That report is a hole, and it states:
+
+- **what is missing** in the words of the rules;
+- **which questions are waiting** for it;
+- **who is able to supply it**;
+- **how a proposed answer will be tested**.
+
+A hole is kept apart from a search that has not finished. A program that ran out of time before it could tell whether something is missing reports a **limit notice**, so that an unfinished search is never read as missing knowledge or as a complete answer.
+
+![The life of a hole: a question the engine cannot answer becomes a hole, a proposal is checked, and the filling is recorded](docs/images/life-of-a-hole.svg)
+
+## Capabilities
+
+Missing knowledge can be represented in any language, with empty values, errors, result types, validated forms and workflow tickets. What a conventional system lacks is **one abstraction centred on what is missing**. Each team assembles the pieces for itself, and they rarely fit together across systems. A standardised hole supplies that abstraction.
+
+### A request for knowledge as one unit
+
+**A hole is a request for knowledge that can be passed from one system to another.** When an answer comes back it is recorded against the same hole, so the request and the information supplied for it **form one logical unit under one key**.
+
+The key identifies *the missing knowledge itself*. It is worked out from the content of the hole, so it means the same to every system that handles it, and the same gap raised twice has the same key. This holds where the host gives each case a consistent name. A case that is not named is identified by the facts known so far. No correlation identifier has to be invented for each exchange of messages, and the reason for a request does not have to be rebuilt afterwards from logs, because the hole lists the questions that are waiting for it.
+
+![A request and a reply sent as separate messages, beside a hole that carries the request and what was supplied for it as one unit](docs/images/passing-a-hole.svg)
+
+### Self-routing
+
+Every message between systems raises the question **"who can answer this?"** A hole carries the information needed to decide that: what kind of thing is missing, who is able to supply it, and the rules and the case concerned. The engine that raises a hole therefore *does not need to know* which particular system or person will supply the answer.
+
+- A hole can be **sent** by a host to the party it names: the holder of the facts, the owner of the rules or a developer.
+- A hole can be **claimed** by a party that asks itself *"ought I to be able to furnish this?"* and offers an answer.
+
+The hole settles **who should answer in kind**. Where that party is found, whether it holds the particular case and whether it may disclose the answer are for the host and the suppliers to settle, and a host keeps a short table for the purpose.
+
+### Loose routing between systems
+
+The systems that raise holes and the systems that answer them are joined by the format of a hole:
+
+- the engine addresses nobody;
+- the answer may come from more than one place, and several parties can be asked at once;
+- a new source of answers can be added without changing the engines that raise holes;
+- nothing has to be running at the same time, because a hole is data and can wait.
+
+The library supplies the unit and leaves the carrying to the host. Any queue, bus, database or inbox can carry a hole.
+
+### Hard-coded decisioning and workflow
+
+A business rule is usually one line. The system around it is long, because the rule is surrounded by code that exists only to cope with not knowing something: presence checks, defaults, lists of required fields, the order of questions, handling of "unable to determine", routing and escalation, state kept while waiting, workflow charts, boundary tests and audit logging.
+
+Every one of these is a hand-written answer to a single question: **what do we still need, from whom, and what do we do until we have it?** It is answered by hand, in advance and for every path, because the program cannot answer it.
+
+**Once a program can say what it lacks, that question is answered by the program for each case as it arises.** The surrounding structure reduces to one loop: answer what can be answered, report holes for the rest, send each hole to who can fill it, and try again until the question is settled or the program reports why it cannot proceed.
+
+Much of what is implemented as workflow is *not inherently procedural*. It is the management of incomplete knowledge, expressed procedurally because the system has no other means of representing what it lacks.
+
+![Ten kinds of code written by hand around a rule, beside a loop in which the rule reports what is missing and each hole goes to who can fill it](docs/images/code-around-a-decision.svg)
+
+- **The rule is stated once.** The parts of forms, question orders and behavioural tests that depend on the decision are derived from it.
+- **Each case takes its own path.** A case nobody foresaw is asked only for what it needs.
+- **A change to a rule is a change to a rule.** The structure around it follows.
+
+Structure that exists because *the order of events matters* remains: an order the law requires, a payment that cannot be undone, a deadline, what to do when nobody answers. Tests of whether the rule is the right rule also remain. The book's chapter [Hard-coded decisioning and workflow](ebook/chapters/05_hard_coded_decisioning_and_workflow.md) sets out the argument and its limits.
+
+### What a check establishes
+
+Every answer is checked against its hole, and it matters what that check does and does not establish.
+
+| Property of an answer | Established by hole-form? |
+|---|---|
+| It has the right form and an allowed value | Yes |
+| It closes the gap | Yes, by the engine's own check |
+| It is consistent with what the engine already holds | Yes, by the engine's own check |
+| Where it came from | Recorded as the source states it |
+| That the source is who it says it is | No. This is for the host |
+| That an externally supplied fact is **true** | No |
+
+A value from a named source or from the holder of the case is accepted without a second person's confirmation. A rule, a repair or a piece of code always needs a named person to confirm it. A host therefore decides *which sources it accepts for which facts*.
+
+The book's chapters [Holes as values](ebook/chapters/03_holes_as_values.md) and [Passing a hole](ebook/chapters/04_passing_a_hole.md) set all of this out in full.
+
+## Functions
+
+The library does five things with holes:
+
+1. **It defines the format** of a hole and checks that each one is well formed.
+2. **It writes the sentence** that asks a person for what is missing.
+3. **It tests a proposed answer.** For proposed code this means running it against test cases taken from the rules.
+4. **It keeps a record** of each answer that was accepted, who proposed it and who confirmed it.
+5. **It finds the holes** of a program that can answer a question from a set of facts.
+
+### Finder
+
+The fifth function is for a common situation. Many programs can answer a question when they are given the facts and *cannot say which facts they lack*. Given a decision function and a declaration of its possible inputs, the finder investigates which missing inputs can affect its answers and identifies the cases in which the function cannot reach a decision. It reports:
+
+- each fact that could change the answer;
+- what each value of that fact would decide;
+- the smallest groups of facts that would settle the question whatever values they take.
+
+It can also:
+
+- check whether an answer the program has already given could still change once the remaining facts are supplied;
+- find the amounts at which the program's answer changes, including amounts the program works out from several inputs.
+
+A hole found by calling a function is as reliable as that function.
+
+![The finder calls a decision function many times and reports missing facts, ways, missing rules and a limit notice](docs/images/finder.svg)
+
+### Engine
+
+The library does not apply rules or answer questions itself. The program that uses it does that and also decides whether a proposed answer is acceptable. In this document that program is called **the engine**. A program that has only a decision function becomes an engine with one call, `wrap.wrap()`.
+
+## Architectures
+
+Once every gap is reported in the same form, several kinds of system can be built around it.
+
+![hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing](docs/images/architecture.svg)
+
+| Architecture | What a hole does in it |
+|---|---|
+| **Interviews** | The interview asks only for facts that could still change the outcome, and stops when the question is settled |
+| **Language models and agents** | A model drafts a rule or a function and never decides. An agent fetches only the facts a question needs |
+| **Forms, schemas and tools** | The facts a host system has to collect are generated from the rules, as a JSON Schema or as tool descriptions |
+| **Existing decision code** | A program is examined from outside as it stands: the facts it lacks, the boundaries nobody wrote down, tests for code that has none |
+| **Briefs for developers** | A missing calculation becomes a brief with inputs, thresholds and test cases |
+| **Readiness and audit** | What still blocks each question, who has to act, and who proposed and confirmed each answer |
+| **Several engines** | Different engines report what they are missing in one format |
+
+The book's chapter [Architectures](ebook/chapters/06_architectures.md) describes each of these, and the [use cases](docs/use-cases.md) give the functions that do the work.
+
+## Limitations
+
+Two limitations apply to any use of holes, and the library prints both with every view and every acceptance (`holeform.LIMITS`).
+
+1. **Holes depend on what was written and what was asked.** An engine can report a hole only for something its rules mention or a question touches. If a rule was never written about a subject that nobody raised, there is no hole for it.
+2. **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and a gap that has not been closed. They cannot tell whether a rule says what its owner meant, which is why a named person has to confirm it.
+
+Four more apply to particular parts of the library.
+
+- **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes, whatever the policy says about age.
+- **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
+
+  | Declaration of a fact | An answer shown stable is stable across |
+  |---|---|
+  | A fixed list of values | Every declared value |
+  | An amount with thresholds or samples | The representative amounts tried: one step under, at and one step over each threshold, or the samples |
+  | An amount with a range and a step | The amounts that the boundary search explored |
+
+  Where the declared thresholds mark every point at which the function's behaviour changes, the amounts tried are enough. The library cannot establish that for itself. A function that changes its answer at an amount nobody declared may be reported stable.
+- **A check does not establish truth.** An answer that fits its hole and conflicts with nothing can still be false.
+- **The harness tests a function and does not isolate it.** A proposed function runs with the rights of the program that calls it, so code from a language model or any outside source should be reviewed before it is run.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| **[Quickstart](docs/quickstart.md)** | Five minutes: a function, what it is missing, the facts supplied and the answer |
+| **[Holes as Values](ebook/index.md)** | A short book in seven chapters on the idea and what is built with it |
+| **[Guide](docs/guide.md)** | Each part of the library with an example that runs |
+| **[Specification](docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
+| **[Use cases](docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
+
+The folder `examples/` holds short programs that run as they stand. The guide shows what each prints.
+
+## Tests
+
+From the root of the repository:
+
+```
+python -B -m unittest discover -s tests
+```
+
+The tests take a few minutes because many of them start Python processes of their own. The finder's tests compare its results with an oracle that tries every possibility on several hundred generated decision functions.
+
+## Licence
+
+hole-form is released under the MIT licence. Copyright © 2026 Edward Chalk. See [LICENSE](LICENSE).

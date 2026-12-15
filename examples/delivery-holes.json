@@ -1,0 +1,281 @@
+{
+ "complete": true,
+ "engine": {
+  "name": "holeform.find",
+  "version": "hole-form-1.6"
+ },
+ "form": "hole-set/1",
+ "holes": [
+  {
+   "about": [
+    "the delivery zone"
+   ],
+   "blocks": [
+    {
+     "question": "Is a delivery charge owed?",
+     "stands": "open"
+    }
+   ],
+   "case": null,
+   "each_value": [
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "value": "near"
+    },
+    {
+     "holds": "firmly",
+     "outcome": "yes",
+     "question": "Is a delivery charge owed?",
+     "value": "far"
+    }
+   ],
+   "for_whom": "holder of the case",
+   "form": "hole/1",
+   "in": [
+    {
+     "fingerprint": "sha256:f9e34474d328ea4dc7401aadf840b56a8b919da0cba322fcd9333a0f113451dc",
+     "piece": "delivery-charges",
+     "version": null
+    }
+   ],
+   "key": "sha256:673bf273ce993892a5510f5ade8bea0c89163cb58bac6020b1bdc69e1d474b17",
+   "kind": "missing fact",
+   "may_be_unknown": true,
+   "needed_by": {
+    "not worked out": "The decision function does not say which of its statements read this fact."
+   },
+   "owner": null,
+   "position": [
+    0
+   ],
+   "said": {
+    "developer": "This asks nothing of you. The holder of the case has been asked for a fact: the delivery zone.",
+    "holder of the case": "Which of these holds for the delivery zone: \"near\" or \"far\"? This concerns any case put to delivery-charges. It is needed for the question \"Is a delivery charge owed?\" If it is \"near\", the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). If it is \"far\", the answer to \"Is a delivery charge owed?\" is \"yes\" (firmly). You may answer that it is not known. The hole then stays open. Please say where the answer comes from.",
+    "owner": "This asks nothing of you. The holder of the case has been asked for a fact: the delivery zone. Which statements read it is not worked out: The decision function does not say which of its statements read this fact. It is needed for the question \"Is a delivery charge owed?\""
+   },
+   "shown_by": [
+    {
+     "facts": {},
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?"
+    },
+    {
+     "facts": {
+      "the delivery zone": "far"
+     },
+     "holds": "firmly",
+     "outcome": "yes",
+     "question": "Is a delivery charge owed?"
+    }
+   ],
+   "standing_wanted": [
+    "source"
+   ],
+   "takes": "one of",
+   "thing": "the delivery zone",
+   "unit": null,
+   "values": [
+    "near",
+    "far"
+   ]
+  },
+  {
+   "about": [
+    "the customer is a member"
+   ],
+   "blocks": [
+    {
+     "question": "Is a delivery charge owed?",
+     "stands": "open"
+    }
+   ],
+   "case": null,
+   "each_value": [
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "value": "so"
+    },
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "value": "not so"
+    }
+   ],
+   "for_whom": "holder of the case",
+   "form": "hole/1",
+   "in": [
+    {
+     "fingerprint": "sha256:f9e34474d328ea4dc7401aadf840b56a8b919da0cba322fcd9333a0f113451dc",
+     "piece": "delivery-charges",
+     "version": null
+    }
+   ],
+   "key": "sha256:9ed602dee4172a6ba414afb3cb4f83139c69a5021e8685e5d610626f86be5813",
+   "kind": "missing fact",
+   "may_be_unknown": true,
+   "needed_by": {
+    "not worked out": "The decision function does not say which of its statements read this fact."
+   },
+   "owner": null,
+   "position": [
+    1
+   ],
+   "said": {
+    "developer": "This asks nothing of you. The holder of the case has been asked for a fact: the customer is a member.",
+    "holder of the case": "Is it so or not so that the customer is a member? This concerns any case put to delivery-charges. It is needed for the question \"Is a delivery charge owed?\" If it is \"so\", the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). If it is \"not so\", the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). You may answer that it is not known. The hole then stays open. Please say where the answer comes from.",
+    "owner": "This asks nothing of you. The holder of the case has been asked for a fact: the customer is a member. Which statements read it is not worked out: The decision function does not say which of its statements read this fact. It is needed for the question \"Is a delivery charge owed?\""
+   },
+   "shown_by": [
+    {
+     "facts": {
+      "the delivery zone": "near",
+      "the order total": "49.99"
+     },
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?"
+    },
+    {
+     "facts": {
+      "the customer is a member": "so",
+      "the delivery zone": "near",
+      "the order total": "49.99"
+     },
+     "holds": "firmly",
+     "outcome": "no",
+     "question": "Is a delivery charge owed?"
+    }
+   ],
+   "standing_wanted": [
+    "source"
+   ],
+   "takes": "so or not so",
+   "thing": "the customer is a member",
+   "unit": null,
+   "values": [
+    "so",
+    "not so"
+   ]
+  },
+  {
+   "about": [
+    "the order total"
+   ],
+   "blocks": [
+    {
+     "question": "Is a delivery charge owed?",
+     "stands": "open"
+    }
+   ],
+   "case": null,
+   "each_value": [
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "range": "exactly 49.99"
+    },
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "range": "exactly 50.00"
+    },
+    {
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?",
+     "range": "exactly 50.01"
+    }
+   ],
+   "for_whom": "holder of the case",
+   "form": "hole/1",
+   "in": [
+    {
+     "fingerprint": "sha256:f9e34474d328ea4dc7401aadf840b56a8b919da0cba322fcd9333a0f113451dc",
+     "piece": "delivery-charges",
+     "version": null
+    }
+   ],
+   "key": "sha256:cabe6c56af986bf7a669e0c235cfd60acea559d88013217d2764c451c331d4fb",
+   "kind": "missing fact",
+   "may_be_unknown": true,
+   "needed_by": {
+    "not worked out": "The decision function does not say which of its statements read this fact."
+   },
+   "owner": null,
+   "position": [
+    2
+   ],
+   "said": {
+    "developer": "This asks nothing of you. The holder of the case has been asked for a fact: the order total.",
+    "holder of the case": "What is the order total in euros? Please give it as an exact number written out. This concerns any case put to delivery-charges. It is needed for the question \"Is a delivery charge owed?\" If it is exactly 49.99 euros, the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). If it is exactly 50.00 euros, the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). If it is exactly 50.01 euros, the answer to \"Is a delivery charge owed?\" is \"not settled\" (still open). You may answer that it is not known. The hole then stays open. Please say where the answer comes from.",
+    "owner": "This asks nothing of you. The holder of the case has been asked for a fact: the order total. Which statements read it is not worked out: The decision function does not say which of its statements read this fact. It is needed for the question \"Is a delivery charge owed?\""
+   },
+   "shown_by": [
+    {
+     "facts": {
+      "the customer is a member": "not so",
+      "the delivery zone": "near"
+     },
+     "holds": "still open",
+     "outcome": "not settled",
+     "question": "Is a delivery charge owed?"
+    },
+    {
+     "facts": {
+      "the customer is a member": "not so",
+      "the delivery zone": "near",
+      "the order total": "49.99"
+     },
+     "holds": "firmly",
+     "outcome": "yes",
+     "question": "Is a delivery charge owed?"
+    }
+   ],
+   "standing_wanted": [
+    "source"
+   ],
+   "takes": "an amount",
+   "thing": "the order total",
+   "unit": "euro",
+   "values": []
+  }
+ ],
+ "limits": [],
+ "not_mapped": [],
+ "of": {
+  "questions": [
+   "Is a delivery charge owed?"
+  ]
+ },
+ "search": {
+  "calls": 29,
+  "questions": [
+   {
+    "method": "size",
+    "question": "Is a delivery charge owed?"
+   }
+  ],
+  "settle": "answered"
+ },
+ "ways": [
+  {
+   "complete": true,
+   "question": "Is a delivery charge owed?",
+   "ways": [
+    [
+     "sha256:673bf273ce993892a5510f5ade8bea0c89163cb58bac6020b1bdc69e1d474b17",
+     "sha256:9ed602dee4172a6ba414afb3cb4f83139c69a5021e8685e5d610626f86be5813",
+     "sha256:cabe6c56af986bf7a669e0c235cfd60acea559d88013217d2764c451c331d4fb"
+    ]
+   ]
+  }
+ ]
+}

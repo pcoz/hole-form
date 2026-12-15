@@ -1,0 +1,32 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "missing fact",
+  "about": ["the condition of the kitchen at departure"],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": {"name": "Flat 4, Elm Road", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"},
+  "blocks": [
+   {"question": "Is the deposit to be returned in full?", "stands": "open"},
+   {"question": "May the landlord keep part of the deposit?", "stands": "open"}
+  ],
+  "for_whom": "holder of the case",
+  "owner": null,
+  "position": [4],
+  "thing": "the condition of the kitchen at departure",
+  "takes": "one of",
+  "values": ["as let", "fair wear", "damaged"],
+  "unit": null,
+  "needed_by": [
+   {"piece": "tenancy-deposit", "number": 2, "text": "A tenant who gave written notice and left the flat as let is owed the deposit in full."},
+   {"piece": "tenancy-deposit", "number": 6, "text": "Damage beyond fair wear may be met from the deposit."}
+  ],
+  "each_value": [
+   {"value": "as let", "question": "May the landlord keep part of the deposit?", "outcome": "no", "holds": "firmly"},
+   {"value": "fair wear", "question": "May the landlord keep part of the deposit?", "outcome": "no", "holds": "firmly"},
+   {"value": "damaged", "question": "May the landlord keep part of the deposit?", "outcome": "yes", "holds": "firmly"}
+  ],
+  "may_be_unknown": true,
+  "standing_wanted": ["source"]
+ }
+}

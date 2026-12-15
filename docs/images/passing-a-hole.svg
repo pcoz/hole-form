@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 500" width="980" height="500" role="img" aria-label="A request and a reply sent as separate messages, beside a hole that carries the request and what was supplied for it as one unit">
+<title>A request and a reply sent as separate messages, beside a hole that carries the request and what was supplied for it as one unit</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/></marker></defs>
+<rect x="0.5" y="0.5" width="979" height="499" rx="10" fill="#ffffff" stroke="#d5dce4"/>
+<text x="490.0" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#1c2430" text-anchor="middle" >A request for knowledge: two ways to send it</text>
+<text x="24" y="62" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1c2430" text-anchor="start" >As separate messages</text>
+<rect x="24" y="76" width="200" height="112" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="124.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >The sender</text>
+<text x="124.0" y="118" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >knows why it asked</text>
+<text x="124.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >and what will be done</text>
+<text x="124.0" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >with the answer</text>
+<rect x="756" y="76" width="200" height="112" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="856.0" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >The receiver</text>
+<text x="856.0" y="118" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >sees only the</text>
+<text x="856.0" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >text of the request</text>
+<rect x="372" y="78" width="236" height="40" rx="6" fill="#ffffff" stroke="#9aa7b5"/>
+<text x="490" y="96" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1c2430" text-anchor="middle" >request</text>
+<text x="490" y="111" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >identifier 7f3a</text>
+<rect x="372" y="146" width="236" height="40" rx="6" fill="#ffffff" stroke="#9aa7b5"/>
+<text x="490" y="164" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1c2430" text-anchor="middle" >reply</text>
+<text x="490" y="179" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >identifier 7f3a</text>
+<line x1="226" y1="98" x2="369" y2="98" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="610" y1="98" x2="753" y2="98" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="754" y1="166" x2="611" y2="166" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="370" y1="166" x2="227" y2="166" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="490" y="214" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >Two messages are matched by an identifier invented for the exchange. The reason stays with the sender,</text>
+<text x="490" y="230" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >and the path from reply to request to reason is rebuilt afterwards from logs and traces.</text>
+<line x1="24" y1="252" x2="956" y2="252" stroke="#d5dce4" stroke-width="1"/>
+<text x="24" y="284" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1c2430" text-anchor="start" >As a hole</text>
+<rect x="24" y="318" width="170" height="96" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="109.0" y="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >The engine</text>
+<text x="109.0" y="360" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >raises the hole</text>
+<text x="109.0" y="376" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >and later checks</text>
+<text x="109.0" y="392" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >the answer</text>
+<rect x="786" y="318" width="170" height="96" rx="8" fill="#f3f6f9" stroke="#9aa7b5" stroke-width="1.2"/>
+<text x="871.0" y="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >A person, a program</text>
+<text x="871.0" y="360" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >or a language model</text>
+<text x="871.0" y="376" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >supplies what</text>
+<text x="871.0" y="392" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#1c2430" text-anchor="middle" >is missing</text>
+<rect x="262" y="298" width="456" height="156" rx="8" fill="#fff6df" stroke="#d9b64a" stroke-width="1.2"/>
+<text x="490" y="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f5f8b" text-anchor="middle" >One hole, one key</text>
+<text x="284" y="346" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >what is wanted</text>
+<text x="284" y="370" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >why: the questions waiting</text>
+<text x="284" y="394" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >who can supply it</text>
+<text x="284" y="418" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >the test an answer must pass</text>
+<text x="520" y="346" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >proposals made</text>
+<text x="520" y="370" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >refusals, with reasons</text>
+<text x="520" y="394" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >the answer accepted</text>
+<text x="520" y="418" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1c2430" text-anchor="start" >who confirmed it</text>
+<line x1="500" y1="334" x2="500" y2="430" stroke="#d9b64a" stroke-width="1"/>
+<text x="284" y="444" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="start" >the request</text>
+<text x="520" y="444" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="start" >what was supplied</text>
+<line x1="196" y1="352" x2="259" y2="352" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="720" y1="352" x2="783" y2="352" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="784" y1="388" x2="721" y2="388" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="260" y1="388" x2="197" y2="388" stroke="#5b6675" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="490" y="478" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#5b6675" text-anchor="middle" >The request and what was supplied for it are joined by one key, which identifies the missing knowledge itself.</text>
+</svg>

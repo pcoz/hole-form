@@ -1,0 +1,20 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "set": {
+  "form": "hole-set/1",
+  "of": {"questions": ["Is the deposit to be returned in full?", "May the landlord keep part of the deposit?"]},
+  "holes": ["fact-written-notice.json", "fact-kitchen-condition.json", "computation-reasonable-deduction.json", "rule-early-departure.json"],
+  "ways": [
+   {"question": "Is the deposit to be returned in full?",
+    "ways": [["rule-early-departure.json"], ["fact-written-notice.json", "fact-kitchen-condition.json"]],
+    "complete": true},
+   {"question": "May the landlord keep part of the deposit?",
+    "ways": [["fact-kitchen-condition.json", "computation-reasonable-deduction.json"]],
+    "complete": false}
+  ],
+  "limits": ["limit-steps.json"],
+  "not_mapped": [],
+  "complete": false,
+  "engine": {"name": "a stand-in engine", "version": "0.1"}
+ }
+}

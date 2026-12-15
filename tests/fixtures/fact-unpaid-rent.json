@@ -1,0 +1,25 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "missing fact",
+  "about": ["the unpaid rent"],
+  "in": [{"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+  "case": null,
+  "blocks": [{"question": "Is the landlord owed a late fee?", "stands": "open"}],
+  "for_whom": "holder of the case",
+  "owner": "Dana Levi",
+  "position": [7, "rent"],
+  "thing": "the unpaid rent",
+  "takes": "an amount",
+  "values": [],
+  "unit": "shekel",
+  "needed_by": {"not worked out": "the statements that read this amount are not yet listed by the engine"},
+  "each_value": [
+   {"range": "below 5,000", "question": "Is the landlord owed a late fee?", "outcome": "no", "holds": "firmly"},
+   {"range": "5,000 or more", "question": "Is the landlord owed a late fee?", "outcome": "yes", "holds": "firmly"}
+  ],
+  "may_be_unknown": true,
+  "standing_wanted": ["source", "firmness"]
+ }
+}

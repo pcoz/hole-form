@@ -1,0 +1,36 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "hole": {
+  "form": "hole/1",
+  "kind": "missing rule",
+  "about": ["fair wear includes worn carpet"],
+  "in": [
+   {"piece": "tenancy-deposit", "version": "3", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"},
+   {"piece": "letting-standards", "version": null, "fingerprint": "sha256:96e5c8cfe7e6179c440d71c31a9c5e21d7538a6307619d3bef178fc1a5c02c0e"}
+  ],
+  "case": null,
+  "blocks": [
+   {"question": "Is the deposit to be returned in full?", "stands": "supposed"},
+   {"question": "May the landlord keep part of the deposit?", "stands": "supposed"}
+  ],
+  "for_whom": "owner",
+  "owner": "Dana Levi",
+  "position": [5, 2],
+  "target": "fair wear includes worn carpet",
+  "unsettled": [],
+  "examples": [],
+  "form_wanted": [],
+  "choice": {
+   "readings": [
+    {"value": "worn carpet is fair wear", "text": "Carpet worn by ordinary use over the term is fair wear.",
+     "cites": [{"piece": "letting-standards", "number": 4, "text": "Ordinary use over the term is fair wear."}]},
+    {"value": "worn carpet is damage", "text": "Carpet worn through is damage beyond fair wear.",
+     "cites": [{"piece": "tenancy-deposit", "number": 6, "text": "Damage beyond fair wear may be met from the deposit."}]}
+   ]
+  },
+  "needed_by": [
+   {"question": "Is the deposit to be returned in full?", "stands": "supposed"},
+   {"question": "May the landlord keep part of the deposit?", "stands": "supposed"}
+  ]
+ }
+}

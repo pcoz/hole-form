@@ -1,0 +1,494 @@
+"""Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
+
+The fixed sentences (specification 5.3). Each hole gets one paragraph for each of the three addressees, made from
+the templates held here and the phrases that come from the engine.
+
+Three rules hold for every sentence made here.
+1. A hole is put in the addressee's own terms: the statements of theirs it touches, what it bears on for them, and
+   what they would expect either way.
+2. Where a hole cannot be put in an addressee's terms, the sentence says "This asks nothing of you." and tells them
+   what someone else has been asked.
+3. A sentence holds no key, no position, and nothing else the hole carries for programs. The functions here do not
+   read the fields key and position.
+"""
+
+import re
+
+ADDRESSEES = ("owner", "holder of the case", "developer")
+NOTHING = "This asks nothing of you."
+LONG = 5          # more rows than this for one question are said in groups (specification 18)
+LONG_LIST = 12    # more values than this are counted when a fact's values are named
+RUN = 3           # a run of at least this many amounts with one outcome is said as a run
+EXACTLY = re.compile(r"^exactly (\S+)$")
+
+CHECK_SAID = {
+    "same again": "Called twice on the same case, the function returns the same result.",
+    "inputs only": "The function reads only the declared inputs. An input that is not declared does not change the "
+                   "result.",
+    "missing input": "With each input withheld in turn, the function returns cannot tell and names that input.",
+    "threshold side": "At each threshold, the cases under, at and over it fall on the sides the statement names.",
+    "one change": "When one input varies and the others stay fixed, the value changes only where a declared "
+                  "threshold is crossed.",
+    "no clash": "No case's value clashes with anything held.",
+}
+
+ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+            "eleventh", "twelfth")
+
+
+def ordinal(i):
+    """The ordinal of place i, counted from 1, in words for the first twelve."""
+    if 1 <= i <= len(ORDINALS):
+        return ORDINALS[i - 1]
+    tail = "th" if 10 <= i % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(i % 10, "th")
+    return "%d%s" % (i, tail)
+
+
+def q(text):
+    return '"%s"' % text
+
+
+def join(items, last="and"):
+    items = list(items)
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    return "%s %s %s" % (", ".join(items[:-1]), last, items[-1])
+
+
+def stop(text):
+    """The text ended with a full stop, unless it already ends with its own stop (".", "?" or "!"), inside or outside
+    closing quotation marks. A statement's text or a question at the end of a sentence ends the sentence."""
+    bare = text.rstrip('"')
+    return text if bare.endswith((".", "?", "!")) else text + "."
+
+
+def sentence(text):
+    text = text.strip()
+    if not text:
+        return ""
+    return stop(text[0].upper() + text[1:])
+
+
+def para(*sentences):
+    return " ".join(s for s in (sentence(x) for x in sentences) if s)
+
+
+def number_words(n):
+    return str(n)
+
+
+def plural(unit):
+    """The plural of a unit declared in the singular: "dollar" gives "dollars", "inch" gives "inches"."""
+    if unit.endswith(("s", "x", "z", "ch", "sh")):
+        return unit + "es"
+    if unit.endswith("y") and len(unit) > 1 and unit[-2] not in "aeiou":
+        return unit[:-1] + "ies"
+    return unit + "s"
+
+
+def amount(text, unit):
+    """An amount with its unit: the unit in the singular for exactly "1", and in the plural otherwise."""
+    if not unit:
+        return text
+    return "%s %s" % (text, unit if text.strip() in ("1", "-1") else plural(unit))
+
+
+def in_unit(unit):
+    return " in %s" % plural(unit) if unit else ""
+
+
+def statement(ref):
+    return "statement %s of %s: %s" % (number_words(ref["number"]), ref["piece"], q(ref["text"]))
+
+
+def member(m):
+    what = m["what"]
+    if what == "statement":
+        return statement(m)
+    text = q(m["text"])
+    if what == "particular":
+        return "the particular %s%s" % (text, " from %s" % m["source"] if m.get("source") else "")
+    if what == "report":
+        return "the report %s%s" % (text, " from %s" % m["source"] if m.get("source") else "")
+    if m.get("piece") is not None and m.get("number") is not None:
+        return "the supposition %s, statement %s of %s" % (text, number_words(m["number"]), m["piece"])
+    return "the supposition %s" % text
+
+
+def nwo(value):
+    return isinstance(value, dict) and set(value) == {"not worked out"}
+
+
+def questions_of(blocks):
+    return [b["question"] for b in blocks]
+
+
+def needed_for(blocks):
+    qs = questions_of(blocks)
+    if not qs:
+        return ""
+    word = "question" if len(qs) == 1 else "questions"
+    stands = [b["stands"] for b in blocks]
+    tail = ""
+    if "supposed" in stands or "leaning" in stands:
+        tail = " An answer was given to %s, and it rests on something not held." % join(
+            [q(b["question"]) for b in blocks if b["stands"] in ("supposed", "leaning")])
+    return stop("It is needed for the %s %s" % (word, join([q(x) for x in qs]))) + tail
+
+
+def case_words(hole):
+    case = hole.get("case")
+    pieces = join([p["piece"] for p in hole["in"]])
+    if case is None:
+        return "This concerns any case put to %s." % pieces
+    if case.get("name"):
+        return "This concerns the case %s under %s." % (q(case["name"]), pieces)
+    return "This concerns one case under %s." % pieces
+
+
+def statements_list(refs, lead):
+    if nwo(refs):
+        return stop("Which statements read it is not worked out: %s" % refs["not worked out"])
+    if not refs:
+        return ""
+    return stop("%s %s" % (lead, join([statement(r) for r in refs])))
+
+
+# --- a missing fact -------------------------------------------------------------------------------------------
+
+def _fact_ask(h):
+    thing = h["thing"]
+    if h["takes"] == "so or not so":
+        return "Is it so or not so that %s?" % thing
+    if h["takes"] == "one of":
+        vs = h["values"]
+        if len(vs) > LONG_LIST:
+            return "Which value holds for %s? It is one of %d values, from %s to %s." % (thing, len(vs), q(vs[0]),
+                                                                                       q(vs[-1]))
+        return "Which of these holds for %s: %s?" % (thing, join([q(v) for v in vs], "or"))
+    return "What is %s%s? Please give it as an exact number written out." % (thing, in_unit(h.get("unit")))
+
+
+def _lead(row, unit):
+    """The value or range of a row in words, with the unit where the range is an exact amount."""
+    if "range" not in row:
+        return q(row["value"])
+    m = EXACTLY.match(row["range"])
+    return "exactly %s" % amount(m.group(1), unit) if m else row["range"]
+
+
+def _said_row(lead, row):
+    return "If it is %s, the answer to %s is %s (%s)." % (lead, q(row["question"]), q(row["outcome"]),
+                                                          row["holds"])
+
+
+def _open(row):
+    return row["outcome"] == "not settled" and row["holds"] == "still open"
+
+
+def _grouped(rows, unit, amount_rows):
+    """The rows of one question in groups: each outcome once, with its values, and the values that leave the
+    question open as a count. Runs of amounts with one outcome are said by their first and last amount."""
+    question = rows[0]["question"]
+    open_rows = [r for r in rows if _open(r)]
+    out = []
+    groups = {}
+    for r in rows:
+        if not _open(r):
+            groups.setdefault((r["outcome"], r["holds"]), []).append(r)
+    for (outcome, holds), members in sorted(groups.items(), key=lambda kv: rows.index(kv[1][0])):
+        parts = []
+        i = 0
+        while i < len(members):
+            j = i
+            while amount_rows and j + 1 < len(members) and rows.index(members[j + 1]) == rows.index(members[j]) + 1:
+                j += 1
+            run = members[i:j + 1]
+            if len(run) >= RUN:
+                parts.append("any of the %d amounts tried from %s to %s" % (len(run), _lead(run[0], unit),
+                                                                          _lead(run[-1], unit)))
+                i = j + 1
+            else:
+                parts.append(_lead(members[i], unit))
+                i += 1
+        out.append(_said_row(join(parts, "or"), {"question": question, "outcome": outcome, "holds": holds}))
+    if open_rows:
+        n = len(open_rows)
+        if len(open_rows) == len(rows):
+            out.append("With any of its %d values, the answer to %s is not settled (still open)." % (n, q(question)))
+        else:
+            out.append("With any of the other %d %s, the answer to %s is not settled (still open)." % (
+                n, "value" if n == 1 else "values", q(question)))
+    return out
+
+
+def _each_value(h):
+    ev = h["each_value"]
+    if nwo(ev):
+        return "What each value would settle is not worked out: %s." % ev["not worked out"]
+    unit = h.get("unit")
+    by_question = {}
+    for row in ev:
+        by_question.setdefault(row["question"], []).append(row)
+    out = []
+    for question, rows in by_question.items():
+        if len(rows) > LONG:
+            out.extend(_grouped(rows, unit, h["takes"] == "an amount"))
+        else:
+            out.extend(_said_row(_lead(row, unit), row) for row in rows)
+    return " ".join(out)
+
+
+def _standing(h):
+    want = h["standing_wanted"]
+    if want == ["source", "firmness"]:
+        return "Please say where the answer comes from and how firm it is."
+    if want == ["source"]:
+        return "Please say where the answer comes from."
+    if want == ["firmness"]:
+        return "Please say how firm the answer is."
+    return ""
+
+
+def _fact(h):
+    holder = para(_fact_ask(h), case_words(h), needed_for(h["blocks"]), _each_value(h),
+                  "You may answer that it is not known" if h["may_be_unknown"] else "",
+                  "The hole then stays open" if h["may_be_unknown"] else "",
+                  _standing(h))
+    short = "the holder of the case has been asked for a fact: %s" % h["thing"]
+    owner = para(NOTHING, short, statements_list(h["needed_by"], "It is read by your"),
+                 needed_for(h["blocks"]))
+    developer = para(NOTHING, short)
+    return {"owner": owner, "holder of the case": holder, "developer": developer}
+
+
+# --- a missing computation ------------------------------------------------------------------------------------
+
+def _inputs(h):
+    inputs = h["inputs"]
+    if nwo(inputs):
+        return "What it is worked out from is not worked out: %s." % inputs["not worked out"]
+    if not inputs:
+        return "It is worked out from no input of the case."
+    parts = []
+    for i in inputs:
+        if i["takes"] == "an amount":
+            parts.append("%s (an amount%s)" % (q(i["thing"]), in_unit(i.get("unit"))))
+        elif i["takes"] == "one of":
+            parts.append("%s (one of %s)" % (q(i["thing"]), join([q(v) for v in i["values"]], "or")))
+        else:
+            parts.append("%s (so or not so)" % q(i["thing"]))
+    return "It works from %s." % join(parts)
+
+
+def _thresholds(h):
+    ts = h["thresholds"]
+    if nwo(ts):
+        return "The thresholds are not worked out: %s." % ts["not worked out"]
+    if not ts:
+        return ""
+    parts = []
+    for t in ts:
+        used = join(["statement %s of %s" % (number_words(r["number"]), r["piece"]) for r in t["used_by"]])
+        parts.append("%s %s %s%s" % (q(t["input"]), t["comparison"], amount(t["amount"], t.get("unit")),
+                                     ", used by %s" % used if used else ""))
+    return "The thresholds the statements use are: %s." % "; ".join(parts)
+
+
+def _cases(h):
+    cs = h["cases"]
+    if nwo(cs):
+        return "The cases are not worked out: %s." % cs["not worked out"]
+    if not cs:
+        return ""
+    return "It will be run against %d %s: %s." % (len(cs), "case" if len(cs) == 1 else "cases",
+                                                  join([q(c["name"]) for c in cs]))
+
+
+def _checks(h):
+    names = [c["check"] for c in h["checks"]]
+    if not names:
+        return ""
+    return "It must pass these checks: %s." % join(names)
+
+
+def _returns(h):
+    return join([q(r) for r in h["returns"]], "or")
+
+
+def _computation(h):
+    thing, grade = h["thing"], h["grade"]
+    nb = statements_list(h["needed_by"], "Your piece uses it in")
+    if grade == 1:
+        holder = para("Nothing is asked of you unless an amount it is worked out from is missing",
+                      "%s is worked out from its equation by the checked component" % q(thing),
+                      _inputs(h), case_words(h), needed_for(h["blocks"]))
+        notice = para(NOTHING, "%s is worked out from its equation by the checked component" % q(thing))
+        return {"owner": notice, "holder of the case": holder, "developer": notice}
+    if grade == 2:
+        d = h["definition"]
+        developer = para(
+            "A function is wanted that works out %s" % q(thing),
+            "It must return one of %s and name the inputs it used as its grounds" % _returns(h),
+            "If it cannot work the value out, it must return cannot tell and name what is missing",
+            "It must not guess",
+            _inputs(h),
+            "The piece defines it in these words: %s, from %s" % (q(d["words"]), statement(d["source"])),
+            _thresholds(h), _cases(h), _checks(h), needed_for(h["blocks"]),
+            "A named developer registers the function before it is used")
+        short = "a developer has been asked for a function that works out %s" % q(thing)
+        return {"owner": para(NOTHING, short, nb), "holder of the case": para(NOTHING, short),
+                "developer": developer}
+    owner = para("How is %s worked out?" % q(thing), nb,
+                 "The piece does not define it", "Please define it as an equation over things of the piece, or in "
+                 "words", "You will be asked to confirm your answer before it is used", needed_for(h["blocks"]))
+    short = "the owner has been asked to define %s" % q(thing)
+    return {"owner": owner, "holder of the case": para(NOTHING, short),
+            "developer": para(NOTHING, short, "A function for it is refused until the owner has defined it")}
+
+
+# --- a missing rule -------------------------------------------------------------------------------------------
+
+def _class(h):
+    u = h["unsettled"]
+    if nwo(u):
+        return "the cases (the class is not worked out: %s)" % u["not worked out"]
+    if not u:
+        return "every case"
+    return "the cases where %s" % join(["%s is %s" % (q(c["thing"]), q(c["value"])) for c in u])
+
+
+def _examples(h):
+    ex = h["examples"]
+    if nwo(ex) or not ex:
+        return ""
+    parts = []
+    for i, e in enumerate(ex, 1):
+        given = join(["%s is %s" % (q(t), q(v)) for t, v in sorted(e.items())]) or "nothing is given"
+        parts.append("In the %s example, %s." % (ordinal(i), given))
+    return "%s In %s, %s could be so and could be not so." % (" ".join(parts), "this example" if len(ex) == 1
+                                                              else "each example", q(h["target"]))
+
+
+def _form_wanted(h):
+    fw = h["form_wanted"]
+    if nwo(fw):
+        return "The form a statement must take is not worked out: %s." % fw["not worked out"]
+    if not fw:
+        return ""
+    return "Please write a statement of this form: %s." % join(
+        ["%s (a %s about %s, to %s)" % (q(f["said"]), f["kind"], join([q(a) for a in f["about"]]) or "nothing",
+                                         q(f["to"])) for f in fw], "or")
+
+
+def _rule(h):
+    target = h["target"]
+    if h["choice"] is not None:
+        readings = h["choice"]["readings"]
+        parts = []
+        for i, r in enumerate(readings, 1):
+            cites = join(["statement %s of %s" % (number_words(c["number"]), c["piece"]) for c in r["cites"]])
+            parts.append("The %s reading is %s: %s%s" % (ordinal(i), q(r["value"]), q(r["text"]),
+                                                         " (citing %s)" % cites if cites else ""))
+        owner = para("Which of your written readings is meant for %s?" % q(target), *parts,
+                     case_words(h), needed_for(h["blocks"]), "You will be asked to confirm your choice before it "
+                     "is used")
+        short = "the owner has been asked which written reading is meant for %s" % q(target)
+    else:
+        owner = para("What holds for %s in %s?" % (q(target), _class(h)),
+                     "No fact that could be supplied settles it", _form_wanted(h), _examples(h), case_words(h),
+                     needed_for(h["blocks"]), "You will be asked to confirm your statement before it is used")
+        short = "the owner has been asked what holds for %s" % q(target)
+    return {"owner": owner, "holder of the case": para(NOTHING, short), "developer": para(NOTHING, short)}
+
+
+# --- a clash --------------------------------------------------------------------------------------------------
+
+def _repair_lead(r):
+    m = member(r["member"])
+    if r["repair"] == "hold normally":
+        return "hold %s normally" % m
+    if r["repair"] == "make an exception of":
+        return "make an exception of %s for %s" % (m, member(r["other"]))
+    return "withdraw %s" % m
+
+
+def _repair_tail(r):
+    ch = r["changes"]
+    if nwo(ch):
+        tail = "What it would change is not worked out: %s." % ch["not worked out"]
+    elif not ch:
+        tail = "It changes no answer."
+    else:
+        tail = " ".join("It changes the answer to %s from %s to %s." % (q(c["question"]), q(c["from"]), q(c["to"]))
+                        for c in ch)
+    return tail
+
+
+def repair_said(r):
+    return para(_repair_lead(r), _repair_tail(r))
+
+
+def _repairs(h):
+    rs = h["repairs"]
+    if nwo(rs):
+        return "The repairs are not worked out: %s." % rs["not worked out"]
+    if not rs:
+        return "No repair can be listed mechanically."
+    n = len(rs)
+    count = "%s %s can be listed." % (CARDINALS[n - 1].capitalize() if n <= len(CARDINALS) else str(n),
+                                      "repair" if n == 1 else "repairs")
+    return " ".join([count] + [para("The %s repair would %s" % (ordinal(i), _repair_lead(r)), _repair_tail(r))
+                               for i, r in enumerate(rs, 1)])
+
+
+def _clash(h):
+    members = join([member(m) for m in h["members"]])
+    main = para("These cannot stand together: %s" % members, "Which is to give way?", _repairs(h),
+                "You may also write another repair", "No repair is made until you choose one", case_words(h),
+                needed_for(h["blocks"]))
+    out = {}
+    for who in ADDRESSEES:
+        if who == h["for_whom"]:
+            out[who] = main
+        elif who in h["also"]:
+            out[who] = para("You hold a member of a clash put to the %s: %s" % (h["for_whom"], members),
+                            "You may be asked to withdraw or confirm it", needed_for(h["blocks"]))
+        else:
+            out[who] = para(NOTHING, "the %s has been asked which of these is to give way: %s" % (h["for_whom"],
+                                                                                                  members))
+    return out
+
+
+def said_of(hole):
+    """The sentences of a hole by addressee. Reads only the fields that phrases come from; never key or position."""
+    kind = hole["kind"]
+    if kind == "missing fact":
+        return _fact(hole)
+    if kind == "missing computation":
+        return _computation(hole)
+    if kind == "missing rule":
+        return _rule(hole)
+    return _clash(hole)
+
+
+def short_name(hole):
+    """A hole named by the piece's phrases, for listings and views."""
+    kind = hole["kind"]
+    if kind in ("missing fact", "missing computation"):
+        return "%s: %s" % (kind, q(hole["thing"]))
+    if kind == "missing rule":
+        return "%s: %s" % ("missing rule (a choice between readings)" if hole["choice"] else kind, q(hole["target"]))
+    return "clash: %s" % join([member(m) for m in hole["members"]])
+
+
+def listed(holes):
+    """Each hole named by its phrases and by its ordinal within the listing: "the second of five"."""
+    n = len(holes)
+    count = CARDINALS[n - 1] if 1 <= n <= len(CARDINALS) else str(n)
+    return ["the %s of %s, %s" % (ordinal(i), count, short_name(h)) for i, h in enumerate(holes, 1)]
+
+
+CARDINALS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")

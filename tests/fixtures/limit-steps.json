@@ -1,0 +1,17 @@
+{
+ "heading": "Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.",
+ "limit": {
+  "form": "limit/1",
+  "limit": "The search for the smallest sets of facts that settle the question stopped at its limit of 10,000 steps.",
+  "how_far": {"steps": 10000, "sets tried": 412, "ways found": 1},
+  "remains": "Sets of three or more facts were not tried.",
+  "next_steps": [
+   {"step": "Run the search again with a limit of 100,000 steps.", "cost": "about forty seconds"},
+   {"step": "Supply the condition of the kitchen at departure, which narrows the search.", "cost": null}
+  ],
+  "threshold": null,
+  "ends": null,
+  "width": null,
+  "blocks": [{"question": "May the landlord keep part of the deposit?", "stands": "open"}]
+ }
+}
