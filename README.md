@@ -10,9 +10,9 @@ In conventional software, interfaces are defined through which systems communica
 
 | If you are | Start with | Then |
 |---|---|---|
-| **A developer** who wants to try it | The [Quickstart](docs/quickstart.md), five minutes | The [Guide](docs/guide.md) |
-| **An architect** weighing the idea | The book, [Holes as Values](ebook/index.md) | The [Specification](docs/specification.md) |
-| **An analyst** asking what it is good for | The [Use cases](docs/use-cases.md) | The programs in `examples/` |
+| **A developer** who wants to try it | The [Quickstart](https://github.com/pcoz/hole-form/blob/main/docs/quickstart.md), five minutes | The [Guide](https://github.com/pcoz/hole-form/blob/main/docs/guide.md) |
+| **An architect** weighing the idea | The book, [Holes as Values](https://github.com/pcoz/hole-form/blob/main/ebook/index.md) | The [Specification](https://github.com/pcoz/hole-form/blob/main/docs/specification.md) |
+| **An analyst** asking what it is good for | The [Use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md) | The programs in `examples/` |
 
 ## Installation
 
@@ -92,7 +92,7 @@ Four things are worth noticing:
 - **The function was not changed.** The finder called it with different facts filled in and worked out which of them could still change the answer.
 - **"Cannot tell" is an answer.** At each step the program knows that it does not yet know, and it knows what it is waiting for.
 - **The case has a name.** `case="Order 123"` gives each hole the same identity as the order develops. Without a name the library identifies the case by the facts known so far, and a hole's key then changes as facts arrive.
-- **Each missing fact is a hole.** Besides its name, each one carries the sentence that asks a person for it, what each of its values would decide, and the cases that show it matters. The [Quickstart](docs/quickstart.md) goes through them.
+- **Each missing fact is a hole.** Besides its name, each one carries the sentence that asks a person for it, what each of its values would decide, and the cases that show it matters. The [Quickstart](https://github.com/pcoz/hole-form/blob/main/docs/quickstart.md) goes through them.
 
 **An answer already given is taken as settled by default.** Here `charge` says "cannot tell" until it has what it needs. A function that answers early, on an assumption about a fact nobody stated, is a different matter, and it is where the library is most useful: `find.stable`, or the option `settle="stable"`, investigates whether supplying further facts could change an answer the function has already given.
 
@@ -115,7 +115,7 @@ Most programs handle this badly. They return an error or a vague "unable to dete
 
 A second kind of program is worse off. It gives an answer every time, and nobody can tell which of its answers rest on a fact that was never asked for.
 
-> **A short book, [Holes as Values](ebook/index.md), explains the idea in full:** where it comes from, what a standard form for missing knowledge provides, and the kinds of system that can be built on it. The sections below are a summary.
+> **A short book, [Holes as Values](https://github.com/pcoz/hole-form/blob/main/ebook/index.md), explains the idea in full:** where it comes from, what a standard form for missing knowledge provides, and the kinds of system that can be built on it. The sections below are a summary.
 
 ## Holes
 
@@ -130,7 +130,7 @@ In several programming languages a programmer can leave part of a program unwrit
 
 A hole is kept apart from a search that has not finished. A program that ran out of time before it could tell whether something is missing reports a **limit notice**, so that an unfinished search is never read as missing knowledge or as a complete answer.
 
-![The life of a hole: a question the engine cannot answer becomes a hole, a proposal is checked, and the filling is recorded](docs/images/life-of-a-hole.svg)
+![The life of a hole: a question the engine cannot answer becomes a hole, a proposal is checked, and the filling is recorded](https://raw.githubusercontent.com/pcoz/hole-form/main/docs/images/life-of-a-hole.svg)
 
 ## Capabilities
 
@@ -142,7 +142,7 @@ Missing knowledge can be represented in any language, with empty values, errors,
 
 The key identifies *the missing knowledge itself*. It is worked out from the content of the hole, so it means the same to every system that handles it, and the same gap raised twice has the same key. This holds where the host gives each case a consistent name. A case that is not named is identified by the facts known so far. No correlation identifier has to be invented for each exchange of messages, and the reason for a request does not have to be rebuilt afterwards from logs, because the hole lists the questions that are waiting for it.
 
-![A request and a reply sent as separate messages, beside a hole that carries the request and what was supplied for it as one unit](docs/images/passing-a-hole.svg)
+![A request and a reply sent as separate messages, beside a hole that carries the request and what was supplied for it as one unit](https://raw.githubusercontent.com/pcoz/hole-form/main/docs/images/passing-a-hole.svg)
 
 ### Self-routing
 
@@ -174,13 +174,13 @@ Every one of these is a hand-written answer to a single question: **what do we s
 
 Much of what is implemented as workflow is *not inherently procedural*. It is the management of incomplete knowledge, expressed procedurally because the system has no other means of representing what it lacks.
 
-![Ten kinds of code written by hand around a rule, beside a loop in which the rule reports what is missing and each hole goes to who can fill it](docs/images/code-around-a-decision.svg)
+![Ten kinds of code written by hand around a rule, beside a loop in which the rule reports what is missing and each hole goes to who can fill it](https://raw.githubusercontent.com/pcoz/hole-form/main/docs/images/code-around-a-decision.svg)
 
 - **The rule is stated once.** The parts of forms, question orders and behavioural tests that depend on the decision are derived from it.
 - **Each case takes its own path.** A case nobody foresaw is asked only for what it needs.
 - **A change to a rule is a change to a rule.** The structure around it follows.
 
-Structure that exists because *the order of events matters* remains: an order the law requires, a payment that cannot be undone, a deadline, what to do when nobody answers. Tests of whether the rule is the right rule also remain. The book's chapter [Hard-coded decisioning and workflow](ebook/chapters/05_hard_coded_decisioning_and_workflow.md) sets out the argument and its limits.
+Structure that exists because *the order of events matters* remains: an order the law requires, a payment that cannot be undone, a deadline, what to do when nobody answers. Tests of whether the rule is the right rule also remain. The book's chapter [Hard-coded decisioning and workflow](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/05_hard_coded_decisioning_and_workflow.md) sets out the argument and its limits.
 
 ### What a check establishes
 
@@ -197,7 +197,7 @@ Every answer is checked against its hole, and it matters what that check does an
 
 A value from a named source or from the holder of the case is accepted without a second person's confirmation. A rule, a repair or a piece of code always needs a named person to confirm it. A host therefore decides *which sources it accepts for which facts*.
 
-The book's chapters [Holes as values](ebook/chapters/03_holes_as_values.md) and [Passing a hole](ebook/chapters/04_passing_a_hole.md) set all of this out in full.
+The book's chapters [Holes as values](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/03_holes_as_values.md) and [Passing a hole](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/04_passing_a_hole.md) set all of this out in full.
 
 ## Functions
 
@@ -224,7 +224,7 @@ It can also:
 
 A hole found by calling a function is as reliable as that function.
 
-![The finder calls a decision function many times and reports missing facts, ways, missing rules and a limit notice](docs/images/finder.svg)
+![The finder calls a decision function many times and reports missing facts, ways, missing rules and a limit notice](https://raw.githubusercontent.com/pcoz/hole-form/main/docs/images/finder.svg)
 
 ### Engine
 
@@ -234,7 +234,7 @@ The library does not apply rules or answer questions itself. The program that us
 
 Once every gap is reported in the same form, several kinds of system can be built around it.
 
-![hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing](docs/images/architecture.svg)
+![hole-form sits between engines and the people, host systems, agents, language models, developers and auditors that deal with what is missing](https://raw.githubusercontent.com/pcoz/hole-form/main/docs/images/architecture.svg)
 
 | Architecture | What a hole does in it |
 |---|---|
@@ -246,7 +246,7 @@ Once every gap is reported in the same form, several kinds of system can be buil
 | **Readiness and audit** | What still blocks each question, who has to act, and who proposed and confirmed each answer |
 | **Several engines** | Different engines report what they are missing in one format |
 
-The book's chapter [Architectures](ebook/chapters/06_architectures.md) describes each of these, and the [use cases](docs/use-cases.md) give the functions that do the work.
+The book's chapter [Architectures](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/06_architectures.md) describes each of these, and the [use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md) give the functions that do the work.
 
 ## Limitations
 
@@ -274,11 +274,11 @@ Four more apply to particular parts of the library.
 
 | Document | Contents |
 |---|---|
-| **[Quickstart](docs/quickstart.md)** | Five minutes: a function, what it is missing, the facts supplied and the answer |
-| **[Holes as Values](ebook/index.md)** | A short book in seven chapters on the idea and what is built with it |
-| **[Guide](docs/guide.md)** | Each part of the library with an example that runs |
-| **[Specification](docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
-| **[Use cases](docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
+| **[Quickstart](https://github.com/pcoz/hole-form/blob/main/docs/quickstart.md)** | Five minutes: a function, what it is missing, the facts supplied and the answer |
+| **[Holes as Values](https://github.com/pcoz/hole-form/blob/main/ebook/index.md)** | A short book in seven chapters on the idea and what is built with it |
+| **[Guide](https://github.com/pcoz/hole-form/blob/main/docs/guide.md)** | Each part of the library with an example that runs |
+| **[Specification](https://github.com/pcoz/hole-form/blob/main/docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
+| **[Use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
 
 The folder `examples/` holds short programs that run as they stand. The guide shows what each prints.
 
@@ -294,4 +294,4 @@ The tests take a few minutes because many of them start Python processes of thei
 
 ## Licence
 
-hole-form is released under the MIT licence. Copyright © 2026 Edward Chalk. See [LICENSE](LICENSE).
+hole-form is released under the MIT licence. Copyright © 2026 Edward Chalk. See [LICENSE](https://github.com/pcoz/hole-form/blob/main/LICENSE).
