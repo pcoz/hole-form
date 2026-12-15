@@ -621,8 +621,9 @@ The package is called `hole-form`, and its import name is `holeform`. Releases a
 
 ```
 hole-form/
-  README.md                 purpose, installation, an example, uses
-  docs/                     the guide, this document and the use cases
+  README.md                 what the library is, routes in, installation, an example
+  docs/                     the quickstart, the guide, this document, the use cases and the diagrams
+  ebook/                    the book, Holes as Values
   holeform/
     __init__.py             the release name; LIMITS; conform
     form.py                 the four kinds, the hole set, the limit notice; validation; canonical bytes; key; order
