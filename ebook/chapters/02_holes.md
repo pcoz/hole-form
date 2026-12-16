@@ -45,6 +45,16 @@ The diagram follows one hole from the question that raised it to the recorded an
 
 The next chapter sets out what becomes possible once a gap is treated in this way.
 
+## Related work
+
+Other systems have dealt with parts of the same problem, and hole-form is indebted to the line of work they belong to.
+
+- **XACML**, the OASIS standard for access control, lets a decision come back as *Indeterminate* with the missing attributes named, so that the caller can supply them and ask again.
+- **Policy engines and interview systems** such as Open Policy Agent, Oracle Intelligent Advisor and docassemble can carry on with some inputs unknown, or work out which question to ask next.
+- **Knowledge-based systems** such as IDP-Z3 and s(LAW) reason with facts that are unknown and can show which of them matter to an answer.
+
+hole-form gives the missing item itself a standard form. It covers missing calculations, missing rules and clashes as well as missing facts, and it carries the test of an answer and the record of who supplied it.
+
 ---
 
 Previous: [The problem](01_the_problem.md) | [Contents](../index.md) | Next: [Holes as values](03_holes_as_values.md)
