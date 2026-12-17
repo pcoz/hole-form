@@ -648,7 +648,7 @@ hole-form/
     write_schema.py         writes the schema file from form.py
     check_package.py        checks a built wheel or source archive against its release manifest
   releases/
-    hole-form-1.6.json      every file of holeform/ in release 1.6, with its sha256
+    hole-form-1.6.1.json    every file of holeform/ in release 1.6.1, with its sha256
 ```
 
 The schema file is one JSON Schema document (Draft 2020-12). It holds a hole of each kind, the limit notice and the hole set under `$defs`, and its top level accepts any of the three. The schema checks the shape of an object. `form.validate()` checks everything else: identity, order, the separation of holes from limit notices, and the sentences.
@@ -708,7 +708,7 @@ The module `holeform/search.py` holds five general searches over sets. Each find
 
 `paired_minimal_sets` evaluates the property at most once for each set. It shrinks each set found by dropping items in sorted order while the property holds. It then takes the smallest hitting sets of the sets found, ordered by size and then by their sorted items. It removes the first hitting set whose removal leaves the property standing, and shrinks what remains to a new set. It ends when no hitting set leaves the property standing, and those hitting sets are its second result.
 
-`minimal_hitting_sets` returns its sets in the order in which a Python set of frozensets yields them. That order depends on the hash of the items, and for strings it changes with the hash seed. A caller that needs the same bytes on every run sorts the result or uses integers as items. The finder does both.
+`minimal_hitting_sets` returns its sets smallest first, and those of one size in the order of their sorted items, so the result is the same on every run.
 
 `minimal_sets_above` is for a caller who knows a condition that every set with the property must meet. The two searches above it must try every set before they can say that they have found them all, because a property that is not kept under adding may hold of a large set and of none of its parts. A caller can often name sets of items, the **seeds**, such that every set with the property contains one of them. The search then makes and evaluates only the sets that contain a seed. Sets are made size by size: the seeds of a size, and the sets one item larger than each set of the size before that was not found to have the property. A seed that holds an item not among the items, or that contains another seed, is left out. With `things_of` and `start`, the item added to a set shares a thing with a member of the set or with `start`, and a set is evaluated only when it is connected. `must_item` asks, as before, for an item that passes it. Within a size the sets are evaluated in the order of the other two searches, and a set that contains a set already found is passed over. Where every set with the property contains a seed, the result is that of `minimal_sets_by_search`, or of `minimal_connected_sets` when `things_of` and `start` are given, with the sets in the same order. The seeds are the caller's responsibility: a set with the property that contains no seed is not found. `complete` is false when the budget of evaluations ran out, or when more than `limit` sets were made beyond the seeds.
 

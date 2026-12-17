@@ -28,7 +28,7 @@ found by the method "bound" (find.py).
 Standard library only.
 """
 
-RELEASE = "hole-form-1.6"
+RELEASE = "hole-form-1.6.1"
 
 # The two limitations, printed with every view and every acceptance (specification 0 and 5.4).
 LIMITS = (

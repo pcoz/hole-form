@@ -123,7 +123,20 @@ class Search(unittest.TestCase):
         for i in range(PROPERTIES):
             family = [frozenset(rnd.sample(range(7), rnd.randint(0 if i % 50 == 0 else 1, 4)))
                       for _ in range(rnd.randint(0, 6))]
-            self.assertEqual(self.reference.minimal_hitting_sets(family), search.minimal_hitting_sets(family), i)
+            want = sorted(self.reference.minimal_hitting_sets(family), key=lambda h: (len(h), sorted(h)))
+            self.assertEqual(want, search.minimal_hitting_sets(family), i)
+
+    def test_minimal_hitting_sets_of_a_large_family(self):
+        """A family with thousands of smallest hitting sets. The time is not judged; comparing the sets two at a time
+        took about eighty times as long."""
+        rnd = random.Random(1)
+        family = [frozenset(rnd.sample(range(60), 12)) for _ in range(5)]
+        got = search.minimal_hitting_sets(family)
+        self.assertGreater(len(got), 1000)
+        self.assertEqual(len(got), len(set(got)))
+        for h in got:
+            self.assertTrue(all(h & t for t in family))
+            self.assertFalse(any(all((h - {x}) & t for t in family) for x in h))
 
     def test_the_connected_search_tries_what_the_plain_search_tries(self):
         """The connected search evaluates the same sets, in the same order, as the plain search given the same

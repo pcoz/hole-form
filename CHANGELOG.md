@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+
+- `search.minimal_hitting_sets` is much faster on families with many hitting sets: about eighty times on one with 4,731 of them. The searches built on it, `paired_minimal_sets` and the finder's method `"proofs"`, gain with it. The sets found are the same.
+- It now returns its sets in a fixed order, smallest first. Before, the order could change from run to run.
+
+The format of a hole is unchanged.
+
 ## 1.6
 
 The first release on the Python Package Index.

@@ -1102,12 +1102,12 @@ The two functions give different answers in 4 cases of the 14 tried. Only the bo
 
 ## Release manifests and pins
 
-A release manifest lists every file of `holeform/` with the sha256 of its bytes. There is one manifest for each release, named after the release. In the repository the manifests are in `releases/`, as `releases/hole-form-1.6.json`. The installed package carries the manifest of its own release in the package `holeform_releases`, beside `holeform`.
+A release manifest lists every file of `holeform/` with the sha256 of its bytes. There is one manifest for each release, named after the release. In the repository the manifests are in `releases/`, as `releases/hole-form-1.6.1.json`. The installed package carries the manifest of its own release in the package `holeform_releases`, beside `holeform`.
 
-A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.6 a pin reads:
+A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.6.1 a pin reads:
 
 ```
-{"release": "hole-form-1.6", "release_sha256": "523152e15e148c02fdf2a27a522b16570af4f08053ea676f89aaf0fd70617577", "home": "../hole-form"}
+{"release": "hole-form-1.6.1", "release_sha256": "82031c76b2d98b32c2d2ec65a5a33f699169d03e84b90251b51cc6e13395beaf", "home": "../hole-form"}
 ```
 
 The field `home` may be left out. A relative `home` is read from the folder that contains the pin file.

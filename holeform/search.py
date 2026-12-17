@@ -16,9 +16,8 @@ searches require this of the property, and two do not.
 - minimal_sets_above(items, prop, seeds, ...): the same two searches, kept to the sets that contain one of the sets
   the caller supplies.
 
-Items are compared and sorted, so they must be of one sortable type. minimal_hitting_sets returns its sets in the
-order in which a Python set of frozensets yields them. That order depends on the hash of the items, which for strings
-changes with the hash seed. Callers that need the same bytes on every run sort the sets, or use integers as items.
+Items are compared and sorted, so they must be of one sortable type. minimal_hitting_sets returns its sets smallest
+first, and those of one size in the order of their sorted items, so that the result is the same on every run.
 """
 import itertools
 
@@ -29,20 +28,33 @@ CANDIDATE_LIMIT = 2000000    # the sets one search for connected sets may make
 def minimal_hitting_sets(family):
     """The smallest sets that share at least one item with every set of the family.
 
-    The sets are built one member of the family at a time. A family that holds an empty set has no hitting set, and
-    the result is then empty. An empty family has one hitting set, the empty set.
+    The sets are built one member of the family at a time. A set that misses the new member takes each of its items in
+    turn. The set so made is a smallest one when every item it already held is still needed, which means that some
+    earlier member is met by that item and by nothing else in the set. A family that holds an empty set has no hitting
+    set, and the result is then empty. An empty family has one hitting set, the empty set.
     """
-    hs = [frozenset()]
+    family = [frozenset(t) for t in family]
+    items = sorted(frozenset().union(*family))
+    bit = {x: 1 << k for k, x in enumerate(items)}          # a set of items is held as the bits of one number
+    hs, before = [0], []
     for t in family:
-        new = set()
+        t = sum(bit[x] for x in t)
+        new = [h for h in hs if h & t]
         for h in hs:
             if h & t:
-                new.add(h)
-            else:
-                for x in t:
-                    new.add(h | {x})
-        hs = [h for h in new if not any(o < h for o in new)]
-    return hs
+                continue
+            needed = {}                                     # for each item of h, the members that it alone meets
+            for m in before:
+                met = h & m
+                if not met & (met - 1):
+                    needed.setdefault(met, []).append(m)
+            for x in items:
+                x = bit[x]
+                if x & t and all(any(not m & x for m in ms) for ms in needed.values()):
+                    new.append(h | x)
+        hs = new
+        before.append(t)
+    return sorted((frozenset(x for x in items if bit[x] & h) for h in hs), key=lambda h: (len(h), sorted(h)))
 
 
 def paired_minimal_sets(items, prop):
