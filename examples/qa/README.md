@@ -21,14 +21,31 @@ this introduction describes it.
 
 ### Approach
 
-To check a program in this way we only have to be able to call it: to give it the facts of a case and receive its
-decision. hole-form makes these calls for us, many thousands of them.
+Here we take a different approach, which is to call the program many times with different facts and to compare its
+decisions with one another. To check a program in this way we only have to be able to call it: to give it the facts
+of a case and receive its decision. hole-form makes these calls for us, many thousands of them.
 
 - In each call the library supplies some of the facts and leaves the others out, or it changes the value of one fact
   while the others stay the same.
 - It compares the decisions that come back. From the comparison it can tell that a decision changed when one fact
   changed, or that a decision stayed the same whatever value a fact took.
 - It chooses the order of its calls so that the facts and values that affect the decision are found first.
+
+This differs from ordinary testing insofar as:
+
+- **No expected answers are written.** An ordinary test states a case and the decision that should come back. Here
+  the library compares the program's decisions with each other and reports where they change. A person then judges
+  whether each change is intended.
+- **Facts are left out as well as varied.** An ordinary test supplies every input. Here some facts are withheld,
+  which shows what the program does when a fact has not been stated.
+- **The cases are generated.** An ordinary test covers the cases that its writer listed. Here the cases are built
+  from a list of the facts and their values, and each search says whether it covered all of them.
+
+The approach has relatives in software testing. Boundary-value analysis tests the amounts beside each limit, and
+checks 5 and 6 of this guide automate it. Metamorphic testing compares the outputs of related inputs against a
+relation that the tester states in advance, and it has been applied to tax and benefits software
+([Metamorphic Debugging for Accountable Software](https://arxiv.org/abs/2409.16140)). hole-form asks for no relation
+in advance. It reports which facts change the decision and which never do.
 
 Using this approach, hole-form reports the following about a program:
 
