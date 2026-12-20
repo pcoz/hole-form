@@ -31,7 +31,7 @@ Using this approach, hole-form reports the following about a program:
 Each report comes with a concrete case. We run that case against the program ourselves and record only what the
 program did when we ran it.
 
-This allows us to check a decision program in an afternoon without reading every line of it. It applies equally to
+This allows us to check a decision program without reading every line of it. It applies equally to
 code that we wrote ourselves and to code that other people maintain. In the second case the result is a short report
 that the maintainers can act on, because every observation in it is a case they can run. The cases can also be kept
 and run against the next version of the program.
