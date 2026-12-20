@@ -1,28 +1,39 @@
-# Checking somebody else's decision code
+# Checking Decision Code
 
 Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see [LICENSE](../../LICENSE).
 
 ## Introduction
 
-Suppose you rely on a program that somebody else wrote and that makes a decision. It might decide whether a household
-qualifies for a grant, what a delivery costs or whether a request is approved. You would like to know how it behaves
-in the cases its own tests do not cover, and you would like to tell its authors what you find in a form they can act
-on.
+It is normally assumed to be difficult to check decision code (a program that takes the facts of a case and returns
+a decision, such as whether a household qualifies for a grant, what a delivery costs or whether a request is
+approved) because:
 
-Reading the code line by line is slow, and test cases written by hand cover only the cases you thought of. hole-form
-offers another way of examining such a program, which this folder demonstrates. The library calls the program many
-times with different facts filled in and reports four things about it:
+- **The cases are too many to try one by one.** Ten facts with a few values each give more than a million
+  combinations.
+- **Tests cover the cases that somebody thought of.** A case that nobody thought of has no test.
+- **The program does not say what it assumed.** Many programs answer as soon as a few facts are known and count
+  every fact not yet stated as "no". Such an answer looks the same as one reached with every fact known.
+- **Some limits are written nowhere.** Where the program compares an amount that it works out from several inputs,
+  no table states the value of any one input at which the answer changes.
+
+Using this approach, we question the program by running it. hole-form calls it many times with different facts
+filled in, in an order that brings out what matters early, and reports the following:
 
 - facts that the program collects and never uses;
 - cases in which it never gives an answer;
 - answers that it gives too early, while a fact nobody asked for would change them;
 - the amounts at which its answer changes.
 
-Each report comes with a concrete case. You run that case against the program yourself, and you send the authors only
-what the program did when you ran it.
+Each report comes with a concrete case. We run that case against the program ourselves and record only what the
+program did when we ran it.
+
+This allows us to check a decision program in an afternoon without reading every line of it. It applies equally to
+code that we wrote ourselves and to code that other people maintain. In the second case the result is a short report
+that the maintainers can act on, because every observation in it is a case they can run. The cases can also be kept
+and run against the next version of the program.
 
 We first worked this way on an open-source benefits screener and sent our observations to its author. The program
-checked in this folder is a small stand-in that we wrote for the purpose. It shows each kind of observation that the
+checked in this folder is a small screen that was written for the folder. It shows each kind of observation that the
 earlier work produced.
 
 ## Contents
@@ -30,10 +41,10 @@ earlier work produced.
 | File | Contents |
 |---|---|
 | `README.md` | This guide |
-| `screener.py` | The stand-in program. It makes no use of hole-form |
-| `adapter.py` | The connection between the two: a list of the facts and a function that calls the stand-in |
+| `screener.py` | The program that is checked: a small screen for a food grant. It makes no use of hole-form |
+| `adapter.py` | The connection between the two: a list of the facts and a function that calls the screen |
 | `qa_checks.py` | Seven checks. Each one prints what it found and the cases that confirm it |
-| `findings-template.md` | A form for writing the observations up for the authors |
+| `findings-template.md` | A form for writing the observations up |
 
 ## Installation and run
 
@@ -62,8 +73,9 @@ network or a random number.
 
 ## Limitations
 
-The checks report what the program does. They have no knowledge of what its authors intended, so they give you
-observations and questions. Deciding which of them is a defect is your work and the authors'.
+The checks report what the program does. They have no knowledge of what the program is meant to do, so they give you
+observations and questions. Deciding which of them is a defect takes someone who knows the intention. That is you
+if the program is yours, and its maintainers otherwise.
 
 - **Only the values you list are tried.** If you give an amount three sample values, the program is called with those
   three. Behaviour that appears only at a fourth value is not seen.
@@ -81,25 +93,25 @@ each check.
 
 ### Step 1. Isolation
 
-Run the outside program in a place of its own.
+This step applies when the program comes from outside your own project. Run such a program in a place of its own.
 
 - Clone it into an empty folder and keep your own scripts in a different folder.
 - Give it a virtual environment of its own, with its dependencies at the versions that its lock file names.
 - Import only the decision code. Do not run the project's install scripts, web server, database migrations or
   network calls.
-- Write down the commit, the date, the Python version and the versions of the dependencies. The authors need these to
-  repeat what you saw.
+- Write down the commit, the date, the Python version and the versions of the dependencies. Anyone who wants to
+  repeat what you saw needs them.
 
 ### Step 2. Entry point and tables
 
-Read enough of the code to answer four questions.
+Read enough of the code to answer these questions.
 
 - Which function gives the decision, and what does it take?
 - What does it return, and how does it say that it cannot tell?
 - Which fields does it read? The intake form or the schema usually lists them.
 - Where are its limits? They are normally in tables or constants near the top of a file.
 
-In the stand-in the function is `screener.screen(profile)`. It returns a status and a reason. It raises `ValueError`
+In this folder the function is `screener.screen(profile)`. It returns a status and a reason. It raises `ValueError`
 when a required field is missing and returns the status `undetermined` when it declines to answer. Its limits are
 the constants `GROSS_LIMIT`, `NET_LIMIT`, `SAVINGS_LIMIT`, `STANDARD_DEDUCTION` and `MEDICAL_FLOOR`.
 
@@ -124,7 +136,7 @@ needs them.
 Have the adapter read the limits from the program's tables when it runs, as `income_thresholds()` does. The list then
 stays correct when the tables change.
 
-Some limits apply to an amount that the program works out. The stand-in's net limit applies to income after a
+Some limits apply to an amount that the program works out. The net limit of the screen in this folder applies to income after a
 standard deduction is taken off. For such a limit, put the threshold on the input at the amount that brings the
 worked-out amount to its limit, which here is the net limit plus the deduction. Check 6 finds the amounts that cannot
 be placed in this way.
@@ -146,7 +158,7 @@ function returns.
 
 ### Step 4. Running a check
 
-Give each check only the facts that it needs. The stand-in has ten facts and more than a million combinations of
+Give each check only the facts that it needs. The screen in this folder has ten facts and more than a million combinations of
 their values, and a search across all ten stops at its limit of 100,000 calls. A search across four of them finishes
 in a hundredth of a second. `adapter.facts(...)` returns the entries of the facts you name.
 
@@ -163,43 +175,44 @@ program's own field names. The function `direct` in `qa_checks.py` prints lines 
       -> likely_eligible: Net income 1550 is within the 1600 net limit.
 ```
 
-The authors can paste such a case into a test and see the same reply. Leave out any observation for which you have
-no such case.
+Whoever maintains the program can paste such a case into a test and see the same reply. Leave out any observation
+for which you have no such case.
 
 ### Step 6. Sorting
 
-Put each observation into one of four groups.
+Put each observation into one of the groups below.
 
 | Group | How to recognise it | Action |
 |---|---|---|
 | A limit that the project documents | The program's own reason or its documentation states it | Report it briefly as confirmed, or leave it out |
-| A question for the authors | The program does something that its description does not settle | Ask, and give the two cases with the fact that differs between them |
+| A question about the intention | The program does something that its description does not settle | Decide it if the program is yours. Otherwise ask its maintainers, and give the two cases with the fact that differs between them |
 | A probable defect | The program contradicts its own description or its own table | Give the case, the reply and the sentence that it contradicts |
 | A result of your own list of facts | The direct case does not show it, or it holds only for the values you listed | Drop it, or correct the list and run the check again |
 
-Most observations belong to the second group, because the checks cannot tell you what the authors meant.
+Most observations belong to the second group, because the checks cannot tell you what the program is meant to do.
 
 ### Step 7. Write-up
 
-Fill in `findings-template.md`.
+Fill in `findings-template.md`. It is laid out as a report to the program's maintainers. If you maintain the program
+yourself, it serves as your record of what was checked.
 
 - Give the commit, the date and the environment at the top.
 - Use the program's field names and statuses and quote its reasons word for word.
 - For each observation give the cases first, then one sentence about what they show, then your question.
 - Say what you checked and found correct. Check 5 here tried twelve cases at the program's limits and all twelve
-  were correct, and the authors will want to know that.
+  were correct, and a reader of the report will want to know that.
 - State only what the direct cases show. Where the documentation does not cover a case, say that it does not.
 - Describe in one paragraph how the cases were found, and offer your scripts.
 
 ### Step 8. Stored cases
 
 Check 7 stores the cases on either side of each limit as plain JSON. You can run them against the next version of
-the program, and hole-form lists the cases whose answers have changed. The authors can keep the stored cases as tests
-of their own.
+the program, and hole-form lists the cases whose answers have changed. The stored cases can be kept with the
+program's own tests.
 
 ## Checks
 
-| Check | Question | Call | Result for the stand-in |
+| Check | Question | Call | Result for the screen |
 |---|---|---|---|
 | 1 | Is any collected fact never used? | `find.facts(..., settle="stable")` | Two fields are never read |
 | 2 | Is there a kind of case that never gets an answer? | `find.facts` | One region never gets an answer |
@@ -219,14 +232,14 @@ The person who fills in the form assumes that it counts.
 answer. A fact that none of the searches reports may be unused.
 
 **Confirmation.** Take each such fact and call the program on many cases, with the fact left out and with each of
-its values. Count the cases in which the status changes. For the stand-in the count is 0 of 3,240 for each of its two
+its values. Count the cases in which the status changes. For the screen in this folder the count is 0 of 3,240 for each of its two
 unused fields.
 
 **Cautions.** Each search has to finish, because showing that a fact is never used takes one call for every
 combination of values. A fact can also go unreported because none of your households reaches the part of the code
 that reads it. Choose households on both sides of every limit. Ten were used here.
 
-**Statement to the authors.** The function does not read the field, with the number of cases tried. Ask whether this
+**Report.** The function does not read the field, with the number of cases tried. Find out whether this
 is intended, because the intake may fill another field from it.
 
 ### Check 2. Cases with no answer
@@ -239,7 +252,7 @@ search once for each region to learn which regions are affected.
 
 **Confirmation.** Call the program with two or three cases from the group that differ widely from each other.
 
-**Statement to the authors.** Name the group in plain words and quote the program's own reason. Projects usually
+**Report.** Name the group in plain words and quote the program's own reason. Projects usually
 document such a gap, and you are then confirming it. Raise it as a question where the documentation promises an
 answer.
 
@@ -253,7 +266,7 @@ change. If it can, it lists the smallest groups of further facts that change it,
 
 **Confirmation.** Call the program with the group and without it.
 
-**Statement to the authors.** With these facts the program returns one status, and with one more fact it returns
+**Report.** With these facts the program returns one status, and with one more fact it returns
 another. Ask whether the intake should request that fact. In our work on the benefits screener this was the
 observation that mattered most.
 
@@ -263,7 +276,7 @@ answer cannot change.
 
 ### Check 4. Facts that disagree
 
-**Purpose.** One fact may say that another should be ignored. The stand-in has a field for the wages a person's
+**Purpose.** One fact may say that another should be ignored. The screen in this folder has a field for the wages a person's
 company pays them and a field that says whether the person has a business at all.
 
 **Procedure.** State the fact that should rule the other out, here that the income does not come from the person's
@@ -271,8 +284,8 @@ own business. Then run `find.stable`. Look for a change of answer caused by the 
 
 **Confirmation.** Two direct cases that differ only in those facts.
 
-**Statement to the authors.** Give the two cases and their statuses, and ask what the program should do when the
-facts disagree. Check 1 often leads here: in the stand-in the field that should rule the wages out is one of the two
+**Report.** Give the two cases and their statuses, and ask what the program should do when the
+facts disagree. Check 1 often leads here: in this folder the field that should rule the wages out is one of the two
 unused fields.
 
 ### Check 5. Limits
@@ -282,7 +295,7 @@ unused fields.
 **Procedure.** For each limit, `cases.threshold_cases` returns those three amounts and the answer each should
 receive. Run each one through the function that calls the program and compare.
 
-**Statement to the authors.** Give the number of limits, the number of cases and the number that were incorrect.
+**Report.** Give the number of limits, the number of cases and the number that were incorrect.
 Report a result with none incorrect as well. An incorrect case is a probable defect. The usual cause is "at most"
 written in the code as "less than".
 
@@ -300,7 +313,7 @@ one step apart.
 
 **Confirmation.** The direct cases on either side of the change.
 
-**Statement to the authors.** Give the two amounts and the two cases. Ask about the change only if the amount
+**Report.** Give the two amounts and the two cases. Ask about the change only if the amount
 surprises you. Report as well the ranges that were not examined: where two amounts gave the same answer, the answer
 may still change and change back between them.
 
@@ -312,14 +325,14 @@ may still change and change back between them.
 with a range and in each of several situations. `cases.regression_cases` stores the case on each side of every
 change. `cases.rerun_cases` runs the stored cases against the program in its current state.
 
-**Statement to the authors.** This check says nothing about the present program. Offer the stored cases as tests.
+**Report.** This check says nothing about the present program. Hand over the stored cases as tests.
 
 ## Adaptation
 
-To check a program of your own choosing:
+To check another program:
 
-1. Replace `screener.py` with an import of the outside decision code. The adapter imports it, and `qa_checks.py`
-   reads its tables in two places.
+1. Replace `screener.py` with an import of the decision code that you want to check. The adapter imports it, and
+   `qa_checks.py` reads its tables in two places.
 2. In `adapter.py`, rewrite `FIELDS`, `DECLARED`, `call` and `decide` to fit the program's input and reply.
 3. Work out five or six cases by hand and compare them with what `decide` returns.
 4. In `qa_checks.py`, choose starting households on both sides of the program's limits, and change the tables that
@@ -338,7 +351,7 @@ To check a program of your own choosing:
 | 6 | 16 | under 0.1 s |
 | 7 | 54 | under 0.1 s |
 
-Each call of the stand-in takes a few microseconds. A call of your program will take longer, and the times in the
+Each call of the screen in this folder takes a few microseconds. A call of a larger program will take longer, and the times in the
 table rise in proportion.
 
 ## Output

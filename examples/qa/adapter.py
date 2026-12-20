@@ -1,7 +1,7 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
-The adapter between hole-form and the screen in screener.py. It is the only code that has to be written in order to
-check a program that somebody else wrote. It has two parts.
+The adapter between hole-form and the screen in screener.py. An adapter of this kind is the only code that has to be
+written in order to check a program. It has two parts.
 
 1. A list of the facts that the screen reads, each with the values to try. The limits on the amounts are read from
    the screen's own tables.

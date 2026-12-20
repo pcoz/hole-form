@@ -1,6 +1,6 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
-The example of checking a program written by somebody else, in examples/qa/. Its program runs and prints what its
+The example of checking decision code, in examples/qa/. Its program runs and prints what its
 guide shows, character for character. Its three files import the package by name and do not change the import path,
 so that they run against the published package as they stand. Every case that the write-up form quotes gives the
 status and reason quoted for it.

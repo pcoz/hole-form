@@ -2,8 +2,9 @@
 
 Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see [LICENSE](../../LICENSE).
 
-This is a form for sending observations to the authors of a program. Replace each part in square brackets. The
-entries below are filled in for the stand-in of this folder, as an example.
+This is a form for writing up what the checks found. It is laid out as a report to the people who maintain the
+program. If you maintain it yourself, the same form serves as your record. Replace each part in square brackets. The
+entries below are filled in for the screen of this folder, as an example.
 
 ## Summary
 

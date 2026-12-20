@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A new example, `examples/qa/`: seven checks of a program written by somebody else, a guide to the method and a form for reporting the results to the program's authors. The library itself is unchanged.
+- A new example, `examples/qa/`: Checking Decision Code, with seven checks of a program that makes a decision, a guide to the method and a form for writing up the results. The library itself is unchanged.
 
 ## 1.6.1
 

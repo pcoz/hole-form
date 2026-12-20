@@ -1,10 +1,10 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
-A stand-in for a program that somebody else wrote. It screens households for a food grant that we made up. It has
-the usual parts of such a program: a profile with optional fields, tables of limits and a function that returns a
-status and a reason. It makes no use of hole-form. README.md in this folder describes how it is checked.
+The program that the checks of this folder are run on. It screens households for an invented food grant. It has the
+usual parts of such a program: a profile with optional fields, tables of limits and a function that returns a status
+and a reason. It makes no use of hole-form. README.md in this folder describes how it is checked.
 
-Its rules, as its authors would describe them:
+Its rules, as its documentation would describe them:
 
 - A household passes when its monthly income is at or under the gross limit for its size.
 - A household with a member who is 60 or over, or disabled, skips the gross test and takes a net test instead:

@@ -1,6 +1,6 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
-Seven checks of a program that somebody else wrote, run here on the screen in screener.py. Each check asks hole-form
+Seven checks of a program that makes a decision, run here on the screen in screener.py. Each check asks hole-form
 one question about the screen. It then calls the screen with every case that hole-form reported and prints the
 screen's reply, so that each printed line shows something the screen did. README.md in this folder describes each
 check and how to read its result.
