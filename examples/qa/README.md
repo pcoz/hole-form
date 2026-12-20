@@ -16,38 +16,37 @@ approved) because:
 - **Some limits are written nowhere.** Where the program compares an amount that it works out from several inputs,
   no table states the value of any one input at which the answer changes.
 
-The hole-form library offers a way of checking decision code that deals with each of these difficulties. The rest of
-this introduction describes it.
+The hole-form library was written to make such checks practical.
 
 ### Approach
 
-Here we take a different approach, which is to call the program many times with different facts and to compare its
-decisions with one another. To check a program in this way we only have to be able to call it: to give it the facts
-of a case and receive its decision. hole-form makes these calls for us, many thousands of them.
+Checking a decision program usually means writing tests. For each case we can think of, we state the facts and the
+decision we expect, and the program passes if it returns that decision.
 
-- In each call the library supplies some of the facts and leaves the others out, or it changes the value of one fact
-  while the others stay the same.
-- It compares the decisions that come back. From the comparison it can tell that a decision changed when one fact
-  changed, or that a decision stayed the same whatever value a fact took.
-- It chooses the order of its calls so that the facts and values that affect the decision are found first.
+hole-form asks for something that is easier to supply: a list of the facts that the program uses and the values that
+each fact can take. With that list the library calls the program a great many times. In some calls it leaves a fact
+out. In others it changes the value of one fact and keeps the rest as they were. It then compares the decisions that
+the program returned.
 
-This differs from ordinary testing insofar as:
+A screen for a grant serves as an example. Suppose the decision comes out the same whether or not we state that
+someone in the household has a disability, in every case the library tries. The screen is then making no use of that
+fact. Suppose also that the screen answers "not eligible" when it is given three facts and "eligible" when a fourth is
+added. Its first answer was then given before it had what it needed. In both cases we learn something about the
+screen by comparing its answers with one another, and we never have to say what the right decision is for any
+household.
 
-- **No expected answers are written.** An ordinary test states a case and the decision that should come back. Here
-  the library compares the program's decisions with each other and reports where they change. A person then judges
-  whether each change is intended.
-- **Facts are left out as well as varied.** An ordinary test supplies every input. Here some facts are withheld,
-  which shows what the program does when a fact has not been stated.
-- **The cases are generated.** An ordinary test covers the cases that its writer listed. Here the cases are built
-  from a list of the facts and their values, and each search says whether it covered all of them.
+Because the library builds the cases itself from the list of facts, it reaches combinations that nobody thought to
+test. Because it also leaves facts out, it shows what the program does when a fact has not been stated, which an
+ordinary test seldom does. Each search also reports whether it tried every case in its range or stopped before the
+end.
 
-The approach has relatives in software testing. Boundary-value analysis tests the amounts beside each limit, and
-checks 5 and 6 of this guide automate it. Metamorphic testing compares the outputs of related inputs against a
-relation that the tester states in advance, and it has been applied to tax and benefits software
-([Metamorphic Debugging for Accountable Software](https://arxiv.org/abs/2409.16140)). hole-form asks for no relation
-in advance. It reports which facts change the decision and which never do.
+Parts of this are established practice in software testing. Boundary-value analysis tests the amounts beside each
+limit, and checks 5 and 6 of this guide automate it. Metamorphic testing compares the outputs of related inputs
+against a relation that the tester states in advance, and it has been applied to tax and benefits software
+([Metamorphic Debugging for Accountable Software](https://arxiv.org/abs/2409.16140)). hole-form adds the withholding
+of facts and needs no relation to be stated beforehand.
 
-Using this approach, hole-form reports the following about a program:
+By comparing decisions in this way, hole-form reports the following about a program:
 
 - facts that the program collects and never uses;
 - cases in which it never gives an answer;
@@ -59,8 +58,8 @@ program did when we ran it.
 
 ### Benefits
 
-This allows us to check a decision program without reading every line of it. It applies equally to code that we wrote
-ourselves and to code that other people maintain. In the second case the result is a short report that the
+With these reports we can check a decision program without reading every line of it. The method serves equally for
+code that we wrote ourselves and for code that other people maintain. In the second case the result is a short report that the
 maintainers can act on, because every observation in it is a case they can run. The cases can also be kept and run
 against the next version of the program.
 
