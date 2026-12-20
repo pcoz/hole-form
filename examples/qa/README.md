@@ -16,10 +16,19 @@ approved) because:
 - **Some limits are written nowhere.** Where the program compares an amount that it works out from several inputs,
   no table states the value of any one input at which the answer changes.
 
-The approach described in this guide is to question the program by running it. The program is treated as a function:
-the facts of a case go in and a decision comes out. hole-form calls that function many times, each time with a
-different selection of facts filled in, and compares the answers. It orders the calls so that the facts and values
-that matter are found early.
+The hole-form library offers a way of checking decision code that deals with each of these difficulties. The rest of
+this introduction describes it.
+
+### Approach
+
+To check a program in this way we only have to be able to call it: to give it the facts of a case and receive its
+decision. hole-form makes these calls for us, many thousands of them.
+
+- In each call the library supplies some of the facts and leaves the others out, or it changes the value of one fact
+  while the others stay the same.
+- It compares the decisions that come back. From the comparison it can tell that a decision changed when one fact
+  changed, or that a decision stayed the same whatever value a fact took.
+- It chooses the order of its calls so that the facts and values that affect the decision are found first.
 
 Using this approach, hole-form reports the following about a program:
 
@@ -31,12 +40,16 @@ Using this approach, hole-form reports the following about a program:
 Each report comes with a concrete case. We run that case against the program ourselves and record only what the
 program did when we ran it.
 
-This allows us to check a decision program without reading every line of it. It applies equally to
-code that we wrote ourselves and to code that other people maintain. In the second case the result is a short report
-that the maintainers can act on, because every observation in it is a case they can run. The cases can also be kept
-and run against the next version of the program.
+### Benefits
 
-We first worked this way on an open-source benefits screener and sent our observations to its author. The program
+This allows us to check a decision program without reading every line of it. It applies equally to code that we wrote
+ourselves and to code that other people maintain. In the second case the result is a short report that the
+maintainers can act on, because every observation in it is a case they can run. The cases can also be kept and run
+against the next version of the program.
+
+### Example
+
+We first worked in this way on an open-source benefits screener and sent our observations to its author. The program
 checked in this folder is a small screen that was written for the folder. It shows each kind of observation that the
 earlier work produced.
 
