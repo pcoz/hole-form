@@ -16,8 +16,12 @@ approved) because:
 - **Some limits are written nowhere.** Where the program compares an amount that it works out from several inputs,
   no table states the value of any one input at which the answer changes.
 
-Using this approach, we question the program by running it. hole-form calls it many times with different facts
-filled in, in an order that brings out what matters early, and reports the following:
+The approach described in this guide is to question the program by running it. The program is treated as a function:
+the facts of a case go in and a decision comes out. hole-form calls that function many times, each time with a
+different selection of facts filled in, and compares the answers. It orders the calls so that the facts and values
+that matter are found early.
+
+Using this approach, hole-form reports the following about a program:
 
 - facts that the program collects and never uses;
 - cases in which it never gives an answer;
