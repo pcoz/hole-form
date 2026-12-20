@@ -145,7 +145,8 @@ class Examples(unittest.TestCase):
     def test_no_document_names_a_machine_s_folder(self):
         for p in [README, CHANGELOG] + sorted((support.ROOT / "docs").glob("*.md")) \
                 + sorted((support.ROOT / "ebook").rglob("*.md")) \
-                + sorted((support.ROOT / "examples").glob("*")):
+                + sorted(q for q in (support.ROOT / "examples").rglob("*")
+                         if q.is_file() and "__pycache__" not in q.parts):
             text = p.read_text(encoding="utf-8")
             with self.subTest(file=p.name):
                 self.assertIsNone(re.search(r"[A-Za-z]:\\|/c/|\\temp|Users[\\/]", text))

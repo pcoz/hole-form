@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A new example, `examples/qa/`: seven checks of a program written by somebody else, a guide to the method and a form for reporting the results to the program's authors. The library itself is unchanged.
+
 ## 1.6.1
 
 - `search.minimal_hitting_sets` is much faster on families with many hitting sets: about eighty times on one with 4,731 of them. The searches built on it, `paired_minimal_sets` and the finder's method `"proofs"`, gain with it. The sets found are the same.

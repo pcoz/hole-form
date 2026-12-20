@@ -280,7 +280,7 @@ Four more apply to particular parts of the library.
 | **[Specification](https://github.com/pcoz/hole-form/blob/main/docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
 | **[Use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
 
-The folder `examples/` holds short programs that run as they stand. The guide shows what each prints.
+The folder `examples/` holds short programs that run as they stand. The guide shows what each prints. The subfolder [`examples/qa/`](https://github.com/pcoz/hole-form/blob/main/examples/qa/README.md) shows how to check a program that somebody else wrote and how to report the results to its authors.
 
 ## Tests
 

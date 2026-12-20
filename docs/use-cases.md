@@ -26,7 +26,7 @@ The use cases fall into three groups.
 | | Rules built up from the questions actually asked | `views.readiness`, `find.facts` |
 | | A common format for several engines | `form`, `engine.conform` |
 
-These use cases were tried on decision code that its authors did not write for the library: the SNAP screen of [OpenHand](https://github.com/fsecada01/openhand), an open-source benefits screener. The use cases below say what that trial showed.
+We tried these use cases on a program that other people wrote without the library in mind: the SNAP screen of [OpenHand](https://github.com/fsecada01/openhand), an open-source benefits screener. Each use case below says what that trial showed. The folder [`examples/qa/`](../examples/qa/README.md) explains the method step by step on a small program of our own.
 
 ## Requirements
 

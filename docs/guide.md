@@ -1015,6 +1015,8 @@ The engine accepted the model's value, and the value came into use only after th
 
 The folder `examples/` holds four short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
 
+The subfolder [`examples/qa/`](../examples/qa/README.md) holds a longer example with a guide of its own. It runs seven checks on a program that stands in for one written by somebody else, confirms each result by calling that program directly and shows how the results are written up for the program's authors.
+
 The first program is an intake interview driven by missing facts. A decision function decides whether a landlord may keep part of a tenancy deposit. The interview asks the holder of the case for the fact that the readiness ranking puts first, takes the answer from a script in place of a person and asks again until the question is settled.
 
 `examples/intake.py` prints:
