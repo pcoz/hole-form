@@ -104,12 +104,13 @@ Some programs answer questions by applying written rules to the facts of a case:
 - a claims system decides whether a claim is covered;
 - a benefits screener decides whether a household is likely to be eligible.
 
-Sooner or later such a program meets a question it **cannot answer**, usually for one of four reasons:
+Sooner or later such a program meets a question it **cannot answer**, usually for one of five reasons:
 
 1. **A fact is missing.** Something about the case was never supplied.
 2. **A calculation is missing.** The rules call for a calculation that was never written.
 3. **A rule is missing.** The rules do not cover the situation.
 4. **Two rules clash.** They contradict each other.
+5. **A choice is open.** The rules allow more than one course in the case and leave it to someone to choose.
 
 Most programs handle this badly. They return an error or a vague "unable to determine", and somebody has to work out what went wrong. The person who could have fixed the problem in a minute, such as the tenant who knows when the notice was given, is *never asked*.
 
@@ -126,7 +127,8 @@ In several programming languages a programmer can leave part of a program unwrit
 - **what is missing** in the words of the rules;
 - **which questions are waiting** for it;
 - **who is able to supply it**;
-- **how a proposed answer will be tested**.
+- **how a proposed answer will be tested**;
+- where it matters, **by when it is wanted**, what follows if nothing comes, and how long an answer stays good.
 
 A hole is kept apart from a search that has not finished. A program that ran out of time before it could tell whether something is missing reports a **limit notice**, so that an unfinished search is never read as missing knowledge or as a complete answer.
 
@@ -148,7 +150,7 @@ The key identifies *the missing knowledge itself*. It is worked out from the con
 
 Every message between systems raises the question **"who can answer this?"** A hole carries the information needed to decide that: what kind of thing is missing, who is able to supply it, and the rules and the case concerned. The engine that raises a hole therefore *does not need to know* which particular system or person will supply the answer.
 
-- A hole can be **sent** by a host to the party it names: the holder of the facts, the owner of the rules or a developer.
+- A hole can be **sent** by a host to the party it names: the holder of the facts, the owner of the rules, a developer, or for a choice the person who has the say.
 - A hole can be **claimed** by a party that asks itself *"ought I to be able to furnish this?"* and offers an answer.
 
 The hole settles **who should answer in kind**. Where that party is found, whether it holds the particular case and whether it may disclose the answer are for the host and the suppliers to settle, and a host keeps a short table for the purpose.
@@ -180,7 +182,7 @@ Much of what is implemented as workflow is *not inherently procedural*. It is th
 - **Each case takes its own path.** A case nobody foresaw is asked only for what it needs.
 - **A change to a rule is a change to a rule.** The structure around it follows.
 
-Structure that exists because *the order of events matters* remains: an order the law requires, a payment that cannot be undone, a deadline, what to do when nobody answers. Tests of whether the rule is the right rule also remain. The book's chapter [Hard-coded decisioning and workflow](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/05_hard_coded_decisioning_and_workflow.md) sets out the argument and its limits.
+Structure that exists because *the order of events matters* remains: an order the law requires, a payment that cannot be undone, a deadline, what to do when nobody answers. A hole can state part of this, the span in which a filling is wanted and what a lapse settles, and the library records a lapse and an answer that has gone stale. What follows from them is still decided by the engine and the host. Tests of whether the rule is the right rule also remain. The book's chapter [Hard-coded decisioning and workflow](https://github.com/pcoz/hole-form/blob/main/ebook/chapters/05_hard_coded_decisioning_and_workflow.md) sets out the argument and its limits.
 
 ### What a check establishes
 
@@ -255,7 +257,7 @@ Two limitations apply to any use of holes, and the library prints both with ever
 1. **Holes depend on what was written and what was asked.** An engine can report a hole only for something its rules mention or a question touches. If a rule was never written about a subject that nobody raised, there is no hole for it.
 2. **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and a gap that has not been closed. They cannot tell whether a rule says what its owner meant, which is why a named person has to confirm it.
 
-Four more apply to particular parts of the library.
+Five more apply to particular parts of the library.
 
 - **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes, whatever the policy says about age.
 - **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
@@ -268,6 +270,7 @@ Four more apply to particular parts of the library.
 
   Where the declared thresholds mark every point at which the function's behaviour changes, the amounts tried are enough. The library cannot establish that for itself. A function that changes its answer at an amount nobody declared may be reported stable.
 - **A check does not establish truth.** An answer that fits its hole and conflicts with nothing can still be false.
+- **Time is as of the moment the caller gives.** The library never reads the clock, so where a hole stands in time, and whether an answer has gone stale, is worked out at the moment passed in. A date and a date with a time are never compared, because the library does not decide where a day begins.
 - **The harness tests a function and does not isolate it.** A proposed function runs with the rights of the program that calls it, so code from a language model or any outside source should be reviewed before it is run.
 
 ## Documentation

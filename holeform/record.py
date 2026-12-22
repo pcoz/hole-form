@@ -7,21 +7,27 @@ check_reopening() compares that statement with what the engine finds.
 
 Nothing is deleted. The caller passes in every time and the package does not read the clock, so a ledger can be
 reproduced byte for byte.
+
+A filling of a hole that carries time records on its accepted entry the time it is true of and until when it is good.
+expire() closes the fillings that have gone stale, and lapse() records that a hole's span closed with no filling
+(specification 4.4).
 """
 import copy
+import datetime
 import os
 import re
 
-from . import RELEASE, form
+from . import RELEASE, form, times
 
-ENTRIES = ("proposed", "refused", "accepted", "confirmed", "in use", "withdrawn", "cannot tell")
+ENTRIES = ("proposed", "refused", "accepted", "confirmed", "in use", "withdrawn", "cannot tell", "expired", "lapsed")
 FIELDS = ("form", "entry", "filling", "hole", "kind", "content", "proposed_by", "accepted_by", "confirmed_by",
           "withdrawn_by",
           "when", "versions", "harness", "closes", "opens", "ignored", "cost", "reason")
 WHEN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 # Which entry may follow which, for one filling (specification 2.1 as the ledger writes it).
-NEXT = {None: ("proposed",), "proposed": ("refused", "accepted", "cannot tell"), "accepted": ("confirmed", "in use"),
-        "confirmed": ("in use",), "in use": ("withdrawn",), "refused": (), "cannot tell": (), "withdrawn": ()}
+NEXT = {None: ("proposed",), "proposed": ("refused", "accepted", "cannot tell"),
+        "accepted": ("confirmed", "in use", "expired"), "confirmed": ("in use", "expired"),
+        "in use": ("withdrawn", "expired"), "refused": (), "cannot tell": (), "withdrawn": (), "expired": ()}
 
 
 class LedgerError(ValueError):
@@ -64,6 +70,14 @@ def check_reopening(stated, before, after):
     return {"agrees": agrees, "too many": too_many, "too few": too_few, "closed": closed, "said": " ".join(parts)}
 
 
+def utc(instant):
+    """A date and time written in UTC, as YYYY-MM-DDTHH:MM:SSZ."""
+    _, moment, _ = times._parse(instant)
+    day, sec = divmod(moment, 86400)
+    d = datetime.date.fromordinal(day)
+    return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (d.year, d.month, d.day, sec // 3600, sec % 3600 // 60, sec % 60)
+
+
 class Ledger:
     """An append-only ledger. With a path, each entry is also appended to the file as one line of canonical JSON."""
 
@@ -81,6 +95,12 @@ class Ledger:
     def _take(self, e):
         n = len(self.entries) + 1
         filling = e["filling"]
+        if e["entry"] == "lapsed":
+            if filling is not None:
+                raise LedgerError("A lapsed entry is of a hole with no filling: entry %d names filling %s." % (
+                    n, filling))
+            self.entries.append(e)
+            return n
         prev = self._state.get(filling)
         if e["entry"] == "proposed":
             if filling != n:
@@ -97,12 +117,14 @@ class Ledger:
 
     def append(self, entry, hole, when, filling=None, content=None, proposed_by=None, accepted_by=None,
                confirmed_by=None, withdrawn_by=None, versions=None, harness=None, closes=(), opens=(), ignored=(),
-               cost=None, reason=None):
+               cost=None, reason=None, time=None):
         """Append one entry and return its filling's number (the line of its proposed entry, from 1).
 
         hole is the hole as it stood; for later entries of a filling it may be None, and the proposed entry's
         reference to the hole is carried. A confirmed entry names who confirmed (confirmed_by), a withdrawn entry who
-        withdrew (withdrawn_by); each is {"role", "name"} and null on every other entry.
+        withdrew (withdrawn_by); each is {"role", "name"} and null on every other entry. time, where given, is written
+        as the field time of the entry; an entry without it has the fields it had before time existed. A lapsed entry
+        names its hole and no filling.
         """
         if entry not in ENTRIES:
             raise LedgerError("The entry %r is not one of %s." % (entry, ", ".join(ENTRIES)))
@@ -111,7 +133,7 @@ class Ledger:
                               "every time." % (when,))
         if entry == "confirmed":
             if not (isinstance(confirmed_by, dict) and isinstance(confirmed_by.get("name"), str)
-                    and confirmed_by["name"].strip() and confirmed_by.get("role") in form.ADDRESSEES):
+                    and confirmed_by["name"].strip() and confirmed_by.get("role") in form.PARTIES):
                 raise LedgerError("A confirmed entry names a person: a role and a name.")
         if entry == "withdrawn":
             if not (isinstance(withdrawn_by, dict) and isinstance(withdrawn_by.get("name"), str)
@@ -122,6 +144,10 @@ class Ledger:
         n = len(self.entries) + 1
         if entry == "proposed":
             filling = n
+        if entry == "lapsed":
+            filling = None
+            if hole is None:
+                raise LedgerError("A lapsed entry names its hole.")
         prev = self.entries[filling - 1] if isinstance(filling, int) and 0 < filling <= len(self.entries) else None
         if hole is None and prev is None:
             raise LedgerError("An entry names its hole, or the filling whose proposed entry names it.")
@@ -141,6 +167,8 @@ class Ledger:
             "harness": harness, "closes": list(closes), "opens": list(opens), "ignored": sorted(ignored),
             "cost": copy.deepcopy(cost), "reason": reason,
         }
+        if time is not None:
+            e["time"] = copy.deepcopy(time)
         line = form.canonical(e)  # refuses a float or anything not JSON before anything is written
         self._take(e)
         if self.path:
@@ -213,6 +241,63 @@ class Ledger:
                     withdrawn_by={"role": by.get("role"), "name": by["name"]},
                     reason="withdrawn; to reopen: %d" % len(stated))
         return stated
+
+    # -- time ---------------------------------------------------------------------------------------------------
+    def good_until(self, filling):
+        """The last instant at which the filling is good, or None where it has none."""
+        acc = self._accepted(filling)
+        return ((acc or {}).get("time") or {}).get("good_until")
+
+    def expire(self, at, when=None):
+        """Append an expired entry for each filling in force whose good_until is before at, and return the keys to
+        reopen, by the rule of a withdrawal (specification 4.4).
+
+        at is compared with fillings whose good_until is in its notation; a ledger with fillings in dates and in dates
+        and times is expired once with a date and once with a date and time. when is the time of the entries, UTC to
+        the second; without it at must be a date and time, and is written in UTC."""
+        kind = times.check(at)
+        when = self._when(at, when)
+        out = []
+        for n in self.standing():
+            good = self.good_until(n)
+            if good is None or times.notation(good) != kind or times.compare(good, at) >= 0:
+                continue
+            closes = self.closes_of(n)
+            others = set()
+            for m in self.standing():
+                if m != n:
+                    others.update(self.closes_of(m))
+            stated = [k for k in closes if k not in others]
+            self.append(entry="expired", filling=n, hole=None, when=when,
+                        reason="good until %s; expired at %s; to reopen: %d" % (good, at, len(stated)))
+            out += [k for k in stated if k not in out]
+        return out
+
+    def lapse(self, hole, at, when=None):
+        """Append a lapsed entry for a hole whose span closed at at with "lapses" and no filling in force, once only.
+        Returns the entry's line number, or None where nothing was written: the hole has not lapsed at at, a filling
+        is in force for it, or its lapse is already recorded. when is as for expire()."""
+        if times.standing(hole, at) != "lapsed":
+            return None
+        key = hole["key"]
+        if any(e["entry"] == "lapsed" and e["hole"]["key"] == key for e in self.entries):
+            return None
+        for n in self.standing():
+            if self.entries[n - 1]["hole"]["key"] == key or key in self.closes_of(n):
+                return None
+        when = self._when(at, when)
+        self.append(entry="lapsed", hole=hole, when=when, time={"at": at},
+                    reason="the span closed at %s with no filling in force" % hole["time"]["wanted"]["until"])
+        return len(self.entries)
+
+    @staticmethod
+    def _when(at, when):
+        if when is not None:
+            return when
+        if times.notation(at) != times.DATE_TIME:
+            raise LedgerError("The moment %s is a date, and an entry is written at a time to the second; give when."
+                              % at)
+        return utc(at)
 
     def to_be_carried_over(self, current_in):
         """Standing fillings recorded against a piece fingerprint that is no longer the piece's: to be proposed again."""

@@ -3,7 +3,7 @@
 hole-form: a standard format in which a reasoning engine reports what it is missing.
 
 A hole is a report of something the engine needs and does not have, written in enough detail that a person or another
-program can supply it. This package defines four kinds of hole, the hole set with its ways, and the limit notice. It
+program can supply it. This package defines five kinds of hole, the hole set with its ways, and the limit notice. It
 also holds proposals and fillings with their checks, the harness that runs a proposed function against a hole's
 cases, the ledger of fillings, the views built from holes, and the fixed sentences. The engine finds the holes and
 makes every decision about whether a filling closes a hole or clashes (see engine.py).
@@ -24,6 +24,9 @@ functions can be compared on them (cases.py).
 The smallest sets with a property that is not kept under adding can be looked for among the sets that contain one of
 the sets a caller supplies (search.py), and the ways of a decision function whose settled answers can change back are
 found by the method "bound" (find.py).
+
+A hole may carry the span in which a filling is wanted, the time the fact asked for is true of and how long an answer
+stays good (times.py). A choice between courses in a case is a kind of hole of its own, addressed to the decider.
 
 Standard library only.
 """

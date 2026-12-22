@@ -38,7 +38,7 @@ The package holds the format of a hole, the format of a proposal, the harness th
 
 The package can also find the holes of a program that answers a question from a set of facts (section 9). It does this by calling that program's decision function with different facts filled in, so the reasoning stays the program's own. A hole found by calling a function is as reliable as that function. Sections 8 to 12 describe the searches, the finder, the threshold cases, the wrapper and the command line. Sections 13 to 18 describe the stability check, the option for stable answers, the order of the search, the cases that show a hole, the record of the search, and the wording of reports. Sections 19 to 22 describe boundaries, thresholds on a worked-out amount, maps with stored cases and comparisons, and amounts declared by range.
 
-There are four kinds of hole: a missing fact, a missing computation in three grades, a missing rule, and a clash. A search that stopped at a limit is reported in a separate object, the **limit notice** (1.6).
+There are five kinds of hole: a missing fact, a missing computation in three grades, a missing rule, a clash, and a choice between courses in a case. A search that stopped at a limit is reported in a separate object, the **limit notice** (1.6). A hole may also carry the span in which a filling is wanted, the time the fact asked for is true of, and how long a filling stays good (1.10).
 
 Two limitations apply to any use of holes. The package holds both as fixed sentences (`holeform.LIMITS`), and every view and every acceptance prints them (5.4).
 
@@ -57,6 +57,8 @@ Each use of the format rests on particular parts of it.
 | Measuring readiness | The readiness report (5.2) |
 | Choosing what to supply next | The next filling in the readiness report (5.2), worked out from the ways of settling each question (1.6) |
 | Sending each hole to the person who can fill it | The `for_whom` field (1.1) and the sentences for each addressee (5.3) |
+| Asking the person who has the say to choose between courses | The choice (1.9) and its proposals (2.2 to 2.4) |
+| Saying by when a filling is wanted, and how long it stays good | The field `time` (1.10), proposals in time (2.4) and the ledger in time (4.4) |
 | Keeping a full trail | The record of fillings (4) |
 | Finding the holes of a program that answers from facts | The finder (9), the wrapper (11) and the searches (8) |
 | Writing the cases a developer's function must pass | The threshold cases (10) |
@@ -80,7 +82,9 @@ Each use of the format rests on particular parts of it.
 | **developer** | The person who writes a function for a missing computation |
 | **proposer** | Whoever offers a filling: a person, a program or a language model |
 | **phrase** | The words by which the piece itself names a thing or a statement |
-| **addressee** | One of the three parties a hole can be addressed to: the owner, the holder of the case or the developer |
+| **decider** | The person who has the say over a choice in a case (1.9) |
+| **addressee** | One of the four parties a hole can be addressed to: the owner, the holder of the case, the developer or the decider. Only a choice is addressed to the decider |
+| **instant** | A calendar date or a date and time with its offset (1.10) |
 
 Every value in the format is JSON, and no value is a floating-point number. An exact number is written as a string in the notation of the piece. In the tables below, "string" means a non-empty string unless the table says otherwise.
 
@@ -97,16 +101,18 @@ Every hole carries the following fields.
 | Field | Type | Contents |
 |---|---|---|
 | `form` | string | `"hole/1"` |
-| `kind` | string | `"missing fact"`, `"missing computation"`, `"missing rule"` or `"clash"` |
+| `kind` | string | `"missing fact"`, `"missing computation"`, `"missing rule"`, `"clash"` or `"choice"` |
 | `about` | list of phrase | The things the hole concerns, in the words of the piece, each named once. For a clash the list is empty, because the members say what the clash concerns. For every other kind it is not empty and contains the hole's `thing` or `target` |
 | `in` | list of piece reference | Each is `{"piece": string, "version": string or null, "fingerprint": "sha256:" followed by 64 lower-case hexadecimal digits}`. The list holds at least one piece and names each piece once. It holds more than one piece where the hole lies across pieces |
 | `case` | case reference or null | `{"name": string or null, "fingerprint": "sha256:…"}`. Null where the hole concerns a piece and a set of questions with no case |
 | `blocks` | list of blocked question | The questions waiting on the hole, in the engine's order of questions. The list holds at least one question |
-| `for_whom` | string | The party who can fill the hole: `"owner"`, `"holder of the case"` or `"developer"`. The kind of hole fixes this value, as each kind's section states. Any other value is refused |
+| `for_whom` | string | The party who can fill the hole: `"owner"`, `"holder of the case"`, `"developer"` or `"decider"`. The kind of hole fixes this value, as each kind's section states. Any other value is refused |
 | `owner` | string or null | The name of the owner, where the piece records one |
 | `position` | list of integer or string | An ordering hint from the engine that gives the hole's place in the piece's own order, for example the place of the thing in the order things were introduced, or the lowest statement number among the members. It is used only for ordering and is not shown to a person |
 | `key` | string | `"sha256:…"`. The hole's identity, computed by the package (1.7). It is not shown to a person |
-| `said` | object | `{"owner": string, "holder of the case": string, "developer": string}`. One paragraph of fixed sentences for each addressee (5.3), computed by the package from the other fields |
+| `said` | object | `{"owner": string, "holder of the case": string, "developer": string}`, and for a choice also `"decider": string`. One paragraph of fixed sentences for each addressee (5.3), computed by the package from the other fields |
+
+A hole may also carry the optional field `time` (1.10). A hole without it validates, and has the bytes, the key and the sentences it would have had before the field existed.
 
 An engine supplies a hole without `key` and `said`. The function `form.finish(raw, internal)` validates the hole as the engine supplies it. It then puts the fields whose order the package sets into that order (1.8), writes the sentences of the checks and the repairs, and adds `key` and `said`. If the engine supplies its own `key` or `said`, `finish` discards them and computes them again. The function `form.validate(hole, internal)` checks a finished hole. It computes the key, the orders and the sentences again, and refuses a hole whose values differ.
 
@@ -118,6 +124,8 @@ Some fields can hold `{"not worked out": reason}` in place of a value, for use w
 | missing computation | `inputs` (grade 3 only), `thresholds`, `cases`, `needed_by` |
 | missing rule | `unsettled`, `examples`, `form_wanted`, `needed_by` |
 | clash | `repairs`, and the `changes` of each repair |
+| choice | `allowed_by`, and the `leads_to` of each course |
+| any kind carrying `time` | `if_unfilled` of `time.wanted` |
 
 Every identity field, every structural field and every addressee field must be given.
 
@@ -251,6 +259,10 @@ A hole's `key` is `"sha256:"` followed by the sha256 of the canonical bytes of i
 | missing computation | `thing`, `grade`, `definition` |
 | missing rule | `target`, `unsettled`, `choice` |
 | clash | `members`, each reduced to `what`, `piece`, `number` and `text`, with the reduced members sorted by their canonical bytes |
+| choice | `matter`, and the `option` names of `between`, sorted |
+| any kind carrying `time` | `time`, reduced to `wanted` without its `if_unfilled`, and `true_of`. A hole whose `time` gives neither (only `good_for`) has the identity of the same hole with no `time` |
+
+`good_for` and `if_unfilled` are outside identity, as `standing_wanted` and `each_value` are. A missing fact wanted by one date and the same fact wanted with no date are two holes with two keys, because one may lapse while the other stays open. The fact as it was on one day and as it was on another are also two holes.
 
 The questions a hole blocks are outside its identity. One missing fact that blocks five questions is one hole with five entries in `blocks`.
 
@@ -266,7 +278,7 @@ Keys, positions and the engine's internal identifiers are for programs, and the 
 
 Holes in a set are sorted by three keys in turn.
 
-1. Kind, in the order clash, missing rule, missing computation, missing fact. A clash comes first because nothing that depends on it can be relied on. A missing rule comes before a computation and a fact because writing the rule can remove the need for either.
+1. Kind, in the order clash, missing rule, choice, missing computation, missing fact. A clash comes first because nothing that depends on it can be relied on. A missing rule comes before a computation and a fact because writing the rule can remove the need for either. A choice comes before a computation and a fact because making it can remove the need for what only the other courses wanted.
 2. `position`, compared element by element. An integer sorts before a string. Integers sort by value and strings by code point. A shorter position that is a prefix of a longer one sorts first.
 3. `key`, as text.
 
@@ -283,6 +295,54 @@ The lists inside a hole and a set are ordered as follows.
 
 The same input produces the same bytes on every run and under every hash seed.
 
+### 1.9 Choice
+
+A choice is reported where more than one course is open in a case, the piece allows each, and the piece does not say which is to be taken. The hole states the situation and asks the party who has the say. It differs from the `choice` of a missing rule (1.4), which asks the owner which of two written readings the piece means, for every case. A choice is about one case, and the courses are all allowed. A rule that always makes the choice belongs in the piece as a statement, and where the piece has one the engine reports no hole.
+
+| Field | Type | Contents |
+|---|---|---|
+| `matter` | phrase | What is to be chosen, in the words of the piece. It is in `about` |
+| `between` | list | The courses, at least two. Each is `{"option": string, "text": string, "leads_to": list or not worked out, "bears_on": list}`. `option` is the course's short name, and each name appears once. `leads_to` says what taking the course would settle, as rows `{"question", "outcome", "holds"}`, each over a question that the hole blocks. `bears_on` lists what else the engine holds about the course, as `{"what": string, "value": string}`, for example its cost or how long it takes. The package carries these and does not interpret them. The list may be empty |
+| `allowed_by` | list of statement reference, or not worked out | The statements that leave the courses open |
+| `decider` | string or null | The name of the party who has the say, where the piece or the case records one |
+
+`for_whom` is always `"decider"`. A choice has four paragraphs in `said`, one for each of the four addressees. A hole of any other kind has three.
+
+The package states the situation and does not choose. Where two courses would both serve, choosing between them may want a cost or a preference that the piece does not hold. The engine may list such things in `bears_on`, and the package passes them to the decider as they are.
+
+### 1.10 Time in a hole
+
+Many gaps have time in them. A fact may be wanted by a date, with something settled if it does not come; a fact may be asked about one day and not another; an answer may stay good for a month and then go stale. The optional field `time` states these things. A hole that is wanted between two dates is a different hole from one that is wanted with no end, because what happens when nothing comes is different.
+
+Where `time` is present it is an object with exactly three members, at least one of which is not null.
+
+| Member | Type | Contents |
+|---|---|---|
+| `wanted` | object or null | The span in which a filling is wanted: `{"from": instant or null, "until": instant or null, "at_close": "stays wanted" or "lapses", "if_unfilled": list, not worked out, or null}`. At least one of `from` and `until` is given |
+| `true_of` | object or null | The time the thing asked for is a fact about. One of `{"at": instant}` (so at that moment), `{"within": {"from", "until"}}` (so at some moment of the span, which the filling names) and `{"throughout": {"from", "until"}}` (so for the whole span). Both ends of a span are given |
+| `good_for` | object or null | How long a filling stays good: `{"amount": a whole number above zero written as a string, "unit": unit}`. The time runs from the moment the filling says it is true of. For a `throughout` hole it runs from the end of the span the filling is true throughout |
+
+`at_close` says what happens when `until` passes with no filling in force. With `"stays wanted"` the hole stays open and is **late**. With `"lapses"` the hole **lapses** and is no longer to be filled. `at_close` is `"stays wanted"` where `until` is null. `if_unfilled` is given only with `"lapses"`, and is null otherwise. It says what the lapse settles, as rows `{"question", "outcome", "holds"}` over questions that the hole blocks, or it is not worked out. The engine supplies the rows, and the package carries them and writes them into the sentences. A lapse whose consequence the piece does not state is a rule that the piece lacks, which an engine reports as a missing rule to the owner. Passing a hole to another party when its span closes is not part of the format.
+
+**Instants.** An instant is written in one of two notations: a calendar date, `YYYY-MM-DD`, or a date and time with its offset, `YYYY-MM-DDTHH:MM:SS` followed by `Z`, `+HH:MM` or `-HH:MM`. Every instant of one hole is in one notation, and the hole is then a hole **in dates** or a hole **in dates and times**. Dates are compared as days, and dates and times as moments, so that two instants written with different offsets are the same moment when they name it. A date is never compared with a date and time, because the package does not decide where a day begins. Both ends of a span belong to the span, and `from` is not after `until`. An instant that is no real date or time is refused, such as 30 February, an hour of 24 or a time with no offset.
+
+**Units.** A hole in dates counts in `day`, `week`, `month` and `year`. A hole in dates and times also counts in `hour`, `minute` and `second`. A month later is the same day of the following month, or that month's last day where it has no such day. A year later is the same day and month, with 29 February going to 28 February in a year that has none. A date and time is counted in its own offset. A rule that counts months another way gives the engine's own instant in `until`.
+
+**Kinds.** `wanted` may be carried by a hole of any kind. `true_of` and `good_for` may be carried by a missing fact only, and on any other kind they are null.
+
+**The clock.** The package does not read it. Every function that depends on the present moment takes it from the caller, so that the same inputs give the same bytes.
+
+The module `holeform/times.py` holds the functions of time.
+
+| Function | Returns |
+|---|---|
+| `standing(hole, at)` | Where the hole stands at the moment `at`: `"not yet wanted"` (before `from`), `"wanted"`, `"late"` (after `until`, where the hole stays wanted) or `"lapsed"` (after `until`, where it lapses). A hole with no span is `"wanted"`. `at` is in the hole's notation, and a moment in the other notation is refused in a sentence |
+| `good_until(hole, true_of)` | The last instant at which a filling true of the given instant is good, or `None` where the hole has no `good_for` |
+| `later(instant, amount, unit)` | The instant that amount of the unit later, in the instant's notation |
+| `compare(a, b)` | -1, 0 or 1 as `a` is before, at or after `b`. Instants in two notations are refused |
+
+A fault of time raises `times.TimeError` with a sentence that names it.
+
 ## 2. Proposals
 
 ### 2.1 Life cycle
@@ -294,7 +354,7 @@ A proposal moves through one of two sequences of steps:
 - `proposed`, `checked`, `refused`; or
 - `proposed`, `checked`, `accepted`, `confirmed`, `in use`, and later `withdrawn`.
 
-A filling that needs no confirmation goes from `accepted` straight to `in use`. The package refuses every other move. A proposal enters `confirmed` only when a named person in the confirming role confirms it (2.4). A withdrawal names the person who withdraws the filling. A filling is **in force** while it is accepted, confirmed or in use, provided that it has been confirmed wherever it needs confirmation.
+A filling that needs no confirmation goes from `accepted` straight to `in use`. A filling of a hole with `good_for` may also be recorded as `expired` once it has gone stale (4.4). The package refuses every other move. A proposal enters `confirmed` only when a named person in the confirming role confirms it (2.4). A withdrawal names the person who withdraws the filling. A filling is **in force** while it is accepted, confirmed or in use, provided that it has been confirmed wherever it needs confirmation.
 
 ### 2.2 Proposers
 
@@ -308,6 +368,7 @@ The table lists who may propose for each kind of hole, and what part a language 
 | missing computation, grade 3 | The owner as a person. A model may draft the definition | The owner | Drafts only |
 | missing rule | Anyone | The owner | Proposes only |
 | clash | The owner as a person. The holder of the case as a person, for a listed repair whose member is a particular or a report. A model, by pointing to one of the listed repairs | The owner of the member that changes, or the holder of the case for a particular or a report | Points to a listed repair only |
+| choice | Anyone | The decider | Points to a listed course only. So does a program |
 
 A proposal from anyone outside this table is refused with the reason. A value that lacks the source or firmness its hole asks for is also refused, and so are an empty definition and an empty statement (2.4).
 
@@ -315,15 +376,16 @@ A proposal from anyone outside this table is refused with the reason. A value th
 
 A proposal is `{"form": "proposal/1", "for": key, "returns": kind of return, "content": …, "by": filler, "cost": object or null}`. The package decides on a proposal from three fields: `for`, `returns` and `content`. It copies `by` and `cost` into the record as the proposer's own statements, and checks them only for their shape and for who may propose (2.2). Any other field is listed in the record as ignored and is not read. A proposal that carries a verdict or an answer in another field therefore has no effect through that field, and the record shows that the field was ignored.
 
-A **filler** is `{"role": "owner" | "holder of the case" | "developer" | "proposer", "what": "person" | "function" | "source" | "model", "name": string, "version": string or null}`. For a model, `version` holds its identifier and date.
+A **filler** is `{"role": "owner" | "holder of the case" | "developer" | "decider" | "proposer", "what": "person" | "function" | "source" | "model", "name": string, "version": string or null}`. For a model, `version` holds its identifier and date.
 
 | `returns` | `content` | Allowed for |
 |---|---|---|
-| `"value"` | `{"value": v, "source": words, "firmness": words}`. `v` is one of the hole's `values`, or for an amount an exact decimal numeral written as a string (thousands commas are allowed). `source` and `firmness` are required where `standing_wanted` lists them | missing fact |
+| `"value"` | `{"value": v, "source": words, "firmness": words}`. `v` is one of the hole's `values`, or for an amount an exact decimal numeral written as a string (thousands commas are allowed). `source` and `firmness` are required where `standing_wanted` lists them. For a hole with `true_of` or `good_for` the content also says the time the value is true of: `"at": instant`, or for a `throughout` hole `"from"` and `"until"` | missing fact |
 | `"function"` | `{"callable": a callable, "name": string, "version": string}`, and optionally `"fingerprint"`. A given fingerprint must equal the fingerprint of the callable's source, where the source can be read | missing computation, grade 2 |
 | `"definition"` | `{"equation": a non-empty expression}` or `{"words": string}` | missing computation, grade 3 |
 | `"statement"` | A non-empty string or a non-empty object, holding a statement in the engine's own form | missing rule |
 | `"choice"` | The `value` of one of the listed readings | missing rule with a `choice` |
+| `"choice"` | `{"option": the name of one of the listed courses, "why": words or null}` | choice |
 | `"repair"` | The place (counted from 0) of one of the hole's listed repairs, or `{"statement": …}` holding a replacement statement | clash |
 | `"cannot tell"` | A description in words of what is missing | every kind |
 
@@ -342,7 +404,8 @@ A proposal that breaks these terms is recorded as "cannot tell", with the reason
 - a value that is not among the hole's `values`;
 - an amount that is not an exact number written as a string;
 - a floating-point number anywhere in `for`, `returns`, `content`, `by` or `cost`;
-- a choice that is not among the listed readings;
+- a choice that is not among the listed readings, or a course that is not among the listed courses, including words offered in place of a course's name;
+- a value that does not say the time it is true of where the hole asks for it, or says a time in the other notation. For `{"at"}` the time must be that instant, for `within` it must lie in the span, and for `throughout` the value's span must cover the hole's span;
 - a repair that is not in the list.
 
 The engine receives no value from such a proposal, and the hole stays open.
@@ -362,6 +425,7 @@ Acceptance of a proposal depends on checks made by the package and by the engine
 | missing computation, grade 3 | The definition is a non-empty equation or non-empty words | `check_statement`: the definition closes the hole and clashes with nothing | The owner, always |
 | missing rule | The statement is not empty | `check_statement` (with `{"choice": value}` for a choice): `closes` is true and `clashes` is empty | The owner, always |
 | clash | The repair is one of those listed, or a replacement statement | `check_repair`: `resolved` is true and `clashes` is empty | The owner, or the holder of the case where the listed repair's member is a particular or a report. Always |
+| choice | The option is one of the listed courses | `check_statement` with `{"choice": option}`, the call a choice between readings uses: `closes` is true and `clashes` is empty | The decider, unless the decider proposed it as a named person |
 
 The following always need confirmation by a named person:
 
@@ -372,13 +436,15 @@ The following always need confirmation by a named person:
 - the registration of every function;
 - every fact that did not come from the holder of the case as a named person, or from a named source.
 
-A fact given by the holder of the case as a named person, or by a named source, needs no confirmation. Neither does a value computed by a registered function or by the checked component.
+A fact given by the holder of the case as a named person, or by a named source, needs no confirmation. Neither does a value computed by a registered function or by the checked component. Neither does a choice between courses proposed by the decider as a named person: a filler with the role `"decider"`, of what `"person"`, whose name is the hole's `decider` where the hole names one.
 
-Facts are confirmed by the holder of the case, and functions by a developer. A listed repair whose member is a particular or a report is confirmed by the holder of the case. Every other filling is confirmed by the owner. A confirmation with no name, or from any other role, is refused.
+Facts are confirmed by the holder of the case, and functions by a developer. A listed repair whose member is a particular or a report is confirmed by the holder of the case. A choice between courses is confirmed by the decider, by the name the hole gives where it gives one. Every other filling is confirmed by the owner. A confirmation with no name, or from any other role, is refused.
 
 When the engine accepts a proposal, it is saying that the proposal closes the hole and conflicts with nothing it holds. Whether the proposal is what the owner meant is a separate matter, which is why confirmation is required. The notice of every acceptance names what was checked, prints both limitations, and names the party whose confirmation the filling is waiting for.
 
-`fill.Desk(engine, ledger, time_limit=5, run_unexpected=True, isolate=True)` takes proposals through these checks. `Desk.offer(source, hole, open_keys, when, before=None, after=None)` takes a proposal and returns its life cycle. The proposal can also be a callable proposer, which is called under the guarded call of 3.2 with what a proposer is given (2.3). `offer` writes every step to the ledger. Given the hole sets from before and after the filling, it records what the filling closed and opened (4.2). Without them, it records that the filling closed its own hole.
+`fill.Desk(engine, ledger, time_limit=5, run_unexpected=True, isolate=True)` takes proposals through these checks. `Desk.offer(source, hole, open_keys, when, before=None, after=None, on=None)` takes a proposal and returns its life cycle. The proposal can also be a callable proposer, which is called under the guarded call of 3.2 with what a proposer is given (2.3). `offer` writes every step to the ledger. Given the hole sets from before and after the filling, it records what the filling closed and opened (4.2). Without them, it records that the filling closed its own hole.
+
+For a hole that carries `time`, `offer` takes the present moment from the caller: `when` for a hole in dates and times, and `on`, a calendar date, for a hole in dates. A hole in dates offered without `on` raises `times.TimeError`, and nothing is written. After the checks of 2.2 and 2.3, a proposal for a hole that is not yet wanted, or that has lapsed, is refused with the reason. A proposal for a late hole is taken through the other checks, and its record says that it came late. A value whose `good_until` has already passed at the present moment is refused. A value true of a date is compared with `on`, and a value true of a date and time with `when`.
 
 ## 3. Harness
 
@@ -462,8 +528,8 @@ The ledger is an append-only record of what happened to each proposal. There is 
 | Field | Contents |
 |---|---|
 | `form` | `"filling/1"` |
-| `entry` | `"proposed"`, `"refused"`, `"cannot tell"`, `"accepted"`, `"confirmed"`, `"in use"` or `"withdrawn"`. These are the steps of 2.1. The step `checked` is passed within one call and is not written |
-| `filling` | The line number (counted from 1) of the filling's `proposed` entry, which links the entries of one filling |
+| `entry` | `"proposed"`, `"refused"`, `"cannot tell"`, `"accepted"`, `"confirmed"`, `"in use"`, `"withdrawn"`, `"expired"` or `"lapsed"`. The first seven are the steps of 2.1. The step `checked` is passed within one call and is not written. `"expired"` and `"lapsed"` are described in 4.4 |
+| `filling` | The line number (counted from 1) of the filling's `proposed` entry, which links the entries of one filling. Null on a `lapsed` entry, which is an entry of a hole with no filling |
 | `hole` | `{"key", "fingerprint"}`: the hole's key, and the fingerprint of the whole hole at that time |
 | `kind` | The hole's kind |
 | `content` | The proposal as `{"returns", "content"}`. A function is recorded by its name, version and source fingerprint |
@@ -478,7 +544,9 @@ The ledger is an append-only record of what happened to each proposal. There is 
 | `opens` | The keys of the holes that appeared when it was accepted, for example a missing fact exposed by a repair |
 | `ignored` | The fields of the proposal that were not read, sorted |
 | `cost` | The proposer's own statement of its cost, as given |
-| `reason` | Why the proposal was refused or recorded as "cannot tell". For a withdrawal, the number of keys to reopen |
+| `reason` | Why the proposal was refused or recorded as "cannot tell". For a withdrawal, the number of keys to reopen. For an expiry, the `good_until` that passed and the number of keys to reopen. For a lapse, when the span closed |
+
+An entry of a hole that carries `time` has one more field, `time`, on its `accepted` entry and on a `lapsed` entry. On the `accepted` entry it is `{"standing": "wanted" or "late", "true_of": {"at"} or {"from", "until"} or null, "good_until": instant or null}`: where the hole stood when the filling was taken, the time the value is true of, and the last instant at which the filling is good. On a `lapsed` entry it is `{"at": instant}`, the moment at which the lapse was seen. An entry of a hole without `time` has exactly the fields of the table above, so a ledger written before the field existed reads and can be added to, and its lines keep their bytes.
 
 Unused fields are present and null, or empty lists. The caller passes in every timestamp and the package does not read the clock, so a ledger can be reproduced byte for byte. Nothing is deleted.
 
@@ -488,12 +556,12 @@ The ledger refuses entries that arrive out of order. For one filling, the entrie
 |---|---|
 | nothing | `proposed` |
 | `proposed` | `refused`, `cannot tell`, `accepted` |
-| `accepted` | `confirmed`, `in use` |
-| `confirmed` | `in use` |
-| `in use` | `withdrawn` |
-| `refused`, `cannot tell`, `withdrawn` | nothing |
+| `accepted` | `confirmed`, `in use`, `expired` |
+| `confirmed` | `in use`, `expired` |
+| `in use` | `withdrawn`, `expired` |
+| `refused`, `cannot tell`, `withdrawn`, `expired` | nothing |
 
-A `confirmed` entry names a person in `confirmed_by`, with one of the three addressee roles and a name. A `withdrawn` entry names the person who withdrew the filling in `withdrawn_by`. No other entry names either.
+A `lapsed` entry belongs to no filling and stands outside this table. A `confirmed` entry names a person in `confirmed_by`, with one of the four addressee roles and a name. A `withdrawn` entry names the person who withdrew the filling in `withdrawn_by`. No other entry names either.
 
 Every answer an engine gives can list the fillings it used. `Ledger.in_force_for(keys)` returns the fillings in force whose `closes` include any of the keys among the answer's grounds. `Ledger.refusals(key)` returns what was refused for a hole and why (2.3).
 
@@ -509,6 +577,14 @@ The engine then finds its holes again without the filling. `record.check_reopeni
 
 A filling recorded against an earlier fingerprint of a piece is not in force for the new version. `Ledger.to_be_carried_over(current_in)` lists the fillings in force whose recorded pieces now have a different fingerprint. Each has to be proposed again and checked against the new version.
 
+### 4.4 Time in the ledger
+
+A filling of a hole with `good_for` goes stale, and a hole whose span closes with `"lapses"` is no longer to be filled. The ledger records both, at a moment the caller gives. In each call `when` is the time of the entries written, in UTC to the second. Where `when` is not given, `at` must be a date and time, and it is written in UTC as `when`.
+
+`Ledger.expire(at, when=None)` appends an `expired` entry for each filling in force whose `good_until` is before `at`, in the order the fillings were proposed. It returns the keys to reopen, by the rule of a withdrawal (4.3): every key that the filling closed and that no other filling still in force also closes. A filling that has expired is not in force, and `in_force_for` does not return it. A filling whose `good_until` is in the other notation from `at` is not compared, so a ledger that holds fillings of both notations is expired once with a date and once with a date and time. `Ledger.good_until(filling)` returns a filling's `good_until`, or `None`.
+
+`Ledger.lapse(hole, at, when=None)` appends a `lapsed` entry for a hole whose span has closed at `at` with `"lapses"`, where no filling of the hole is in force. It does so once only: where a `lapsed` entry for the hole's key is already in the ledger, or the hole has not lapsed at `at`, or a filling is in force for it, nothing is written and the call returns `None`. Otherwise it returns the entry's line number. The engine decides what the lapse settles, as `if_unfilled` stated, and finds its holes again.
+
 ## 5. Views
 
 A view is a report built from a hole set, and for the readiness report also from a ledger. Each view is a pure function of its inputs and does not call the engine. Each view validates the set first.
@@ -517,7 +593,7 @@ A view is a report built from a hole set, and for the readiness report also from
 
 The host interface lists the facts that a host system has to supply for a piece and its questions. It is built from a hole set made with no case, in which every hole's `case` is null. A set that holds a hole of a case is refused. `views.interface(hole_set)` returns `{"table", "schema", "tools", "limits"}`, and `views.interface_text(hole_set)` gives the same content as plain text.
 
-The rows come from each missing fact, and from the `inputs` of each missing computation of grade 1 or 2 whose inputs are given. They follow the order of the holes (1.8). A row from a computation's inputs records the computed thing under "worked out from". Rows for the same thing are merged. A fact that an accepted function supplies has no row, because it is not a hole.
+The rows come from each missing fact, and from the `inputs` of each missing computation of grade 1 or 2 whose inputs are given. They follow the order of the holes (1.8). A row from a computation's inputs records the computed thing under "worked out from". Rows for the same thing are merged. A fact that an accepted function supplies has no row, because it is not a hole. A choice has no row, because it asks the decider and not the host.
 
 The table has one row for each fact, with these columns.
 
@@ -541,11 +617,11 @@ The table, the schema and the tools are generated from one list of rows, so they
 
 ### 5.2 Readiness report
 
-The readiness report shows what still blocks each question of a set and who has to act. `views.readiness(hole_set, ledger=None, since=0)` returns the report, and `views.readiness_text` gives it as plain text.
+The readiness report shows what still blocks each question of a set and who has to act. `views.readiness(hole_set, ledger=None, since=0, at=None, on=None)` returns the report, and `views.readiness_text` gives it as plain text with the same arguments.
 
 | Part | Contents |
 |---|---|
-| `counts` | Holes by kind, holes by `for_whom`, the number of limit notices, and the number of entries not mapped |
+| `counts` | Holes by kind, holes by `for_whom`, the number of limit notices, and the number of entries not mapped. The kind `"choice"` and the party `"decider"` are counted where the set holds a choice, and are left out otherwise |
 | `questions` | Each question of the set as `"ready"`, `"blocked"` (with the holes that block it, named by phrase and ordinal) or `"not reached"` (with the limits of its limit notices) |
 | `next` | The next filling: the hole that settles the most questions on its own (as a way of one hole), then the hole that lies on a way to settling the most questions, then the first in the order of 1.8. It gives the party the hole goes to, both counts, and whether the ranking is exact |
 | `ready` | True only where the set has no hole, no limit notice and nothing in `not_mapped`, and `complete` is true |
@@ -554,9 +630,20 @@ The readiness report shows what still blocks each question of a set and who has 
 
 Where the search for ways was not complete for some question, `next` says so and marks the ranking as approximate. When an accepted filling opens new holes, the trail shows how many, which explains a count that rose.
 
+The present moment may be given, as `at` (a date and time) for the holes in dates and times and as `on` (a date) for the holes in dates. A set with a span in a notation whose moment is not given is refused with `views.ViewError`. With the moment given, the report changes in four places.
+
+| Part | With the present moment |
+|---|---|
+| `counts` | Gains `"in time"`: the numbers of holes `"not yet wanted"`, `"late"` and `"lapsed"`, as `times.standing` gives them (1.10) |
+| `questions` | Each row gains `"in time"`, where each of its holes stands, in the order of its `holes` |
+| `next` | Names only a hole that is wanted or late. A hole not yet wanted, or lapsed, cannot be filled |
+| `due` | A new part: each hole that carries an `until`, as `{"hole", "to", "until", "at close", "stands"}`, soonest first. The holes in dates come before those in dates and times, because the two notations are not compared. Holes with the same `until` keep the order of the set |
+
+Without the moment the report has none of these, and is as it was before time existed.
+
 ### 5.3 Sentences
 
-`said` holds one paragraph for each addressee. The sentences are templates in the package (`holeform/words.py`), and the phrases come from the engine. Each hole is put to its own addressee, and the other two addressees receive a notice of what someone else has been asked.
+`said` holds one paragraph for each addressee. The sentences are templates in the package (`holeform/words.py`), and the phrases come from the engine. Each hole is put to its own addressee, and the other addressees receive a notice of what someone else has been asked.
 
 | Kind | Addressee | The sentence asks |
 |---|---|---|
@@ -567,6 +654,11 @@ Where the search for ways was not complete for some question, `next` says so and
 | missing rule | owner | The rule that holds in the class of cases, in the form wanted, with the examples |
 | missing rule with a choice | owner | Which of the written readings is meant |
 | clash | owner or holder of the case | Which member is to give way. It lists the repairs and what each would change |
+| choice | decider | Which course is to be taken. It lists the courses with what each would settle and what else is held about each, names the statements that leave them open and the decider where one is recorded, and says that a choice made by the decider needs no further confirmation |
+
+A choice has a fourth paragraph, for the decider, and every other kind keeps three. The owner is told which statements leave the courses open, and that a rule that always makes the choice would be written in the piece as a statement.
+
+A hole that carries `time` gains the sentences of its time in the paragraph of its own addressee: when the filling is wanted, what follows if none comes (each row of `if_unfilled`, or that the hole then stays open and is late), which time the fact is to be true of, and how long an answer stays good. A paragraph to another addressee gains the span only.
 
 Every sentence follows three rules.
 
@@ -592,7 +684,7 @@ An engine that uses the package implements seven calls, given as the `typing.Pro
 | `holes_over(piece, questions, case=None)` | A hole set for a piece and a list of questions | 5.1, 5.2, 4.2, 4.3 |
 | `check_value(hole, value)` | `{"closes": bool, "clash": hole or None}` | 2.4, missing fact |
 | `clashes(hole, inputs, value)` | A clash hole, or `None` | 3.2 |
-| `check_statement(hole, statement)` | `{"closes": bool, "clashes": [hole], "why": words}` | 2.4, missing rule (a choice arrives as `{"choice": value}`) and grade 3 definition |
+| `check_statement(hole, statement)` | `{"closes": bool, "clashes": [hole], "why": words}` | 2.4, missing rule (a choice between readings arrives as `{"choice": value}`), choice (the course arrives as `{"choice": option}`) and grade 3 definition |
 | `check_repair(hole, repair)` | `{"resolved": bool, "clashes": [hole], "changes": […]}` | 2.4, clash |
 | `describe()` | `{"name", "version", "internal_patterns": [regular expression], "statement_form": words}` | 1.7, 4.1 |
 
@@ -626,7 +718,8 @@ hole-form/
   ebook/                    the book, Holes as Values
   holeform/
     __init__.py             the release name; LIMITS; conform
-    form.py                 the four kinds, the hole set, the limit notice; validation; canonical bytes; key; order
+    form.py                 the five kinds, the hole set, the limit notice; validation; canonical bytes; key; order
+    times.py                instants, spans and units: standing, good_until, later (1.10)
     fill.py                 proposals, fillers, the life cycle of a proposal, the checks of 2.4
     harness.py              section 3
     record.py               the ledger; closes and opens; withdrawal and the reopening check
@@ -669,15 +762,19 @@ The package uses the standard library only, and a test reads the import lines of
 
 ### 7.4 Scope
 
-The package covers the four kinds of hole, the hole set and the limit notice, with their validation, identity and order. It also covers proposals and their checks, "cannot tell", the harness with its six checks, the ledger with withdrawal, the host interface, the readiness report, the sentences for the three addressees in English, and `conform()`.
+The package covers the five kinds of hole, the hole set and the limit notice, with their validation, identity and order. It also covers time in a hole, proposals and their checks, "cannot tell", the harness with its six checks, the ledger with withdrawal, expiry and lapse, the host interface, the readiness report, the sentences for the four addressees in English, and `conform()`.
 
 Beside the format it holds the searches (8), the finder (9), the threshold cases (10), the wrapper (11), the command line (12), the stability check (13), the option for stable answers (14), and boundaries, maps and amounts declared by range (19 to 22).
 
-Two fields of the format of section 1 are optional, `shown_by` on a hole and `search` on a hole set. A hole or a hole set made without them validates, and the form names are `hole/1` and `hole-set/1`.
+Three fields of the format of section 1 are optional, `shown_by` and `time` on a hole and `search` on a hole set. A hole or a hole set made without them validates, and the form names are `hole/1` and `hole-set/1`.
 
 The following are outside its scope:
 
-- a fifth kind of hole, for a rule that is waiting for its owner's confirmation;
+- a kind of hole for a rule that is waiting for its owner's confirmation;
+- a kind of hole for an act, a thing wanted so that someone can make so and then report;
+- passing a hole to another party when its span closes;
+- capacity, the order of work, and who has undertaken to fill a hole by when;
+- choosing between courses: the package states a choice and records the decider's answer, and does not weigh the costs or preferences that `bears_on` carries;
 - checking of units and of grade 1 equations (the fields `unit` and `definition.equation` are carried and not interpreted);
 - an interval as a filling for an amount;
 - an estimate of the cost of a filling made beforehand, for choosing what to ask next;
@@ -738,7 +835,7 @@ A **step** is one call of the decision function. The finder keeps every outcome 
 
 ### 9.2 Missing facts and missing rules
 
-`find.facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None, piece=None, version=None, owner=None, case=None, engine=None)` returns a finished hole set over the question, or over a list of questions with a mapping from question to decision function. The work for each question is done in four stages, in this order, and the same steps are taken on every run.
+`find.facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None)` returns a finished hole set over the question, or over a list of questions with a mapping from question to decision function. The work for each question is done in four stages, in this order, and the same steps are taken on every run.
 
 1. The outcome with what is known. A question that is settled has no hole.
 2. The outcome that each value of each unknown fact would give on its own.
@@ -761,6 +858,7 @@ Each fact that can change the outcome of a question has one missing fact (1.2), 
 | `needed_by` | From the declaration, or not worked out with the reason that the decision function does not say which statements read the fact |
 | `each_value` | For each question it blocks and each value: the value (for an amount the range `"exactly A"`), the outcome's answer and how it holds. An outcome that is not settled is written as the answer `"not settled"`, holding `"still open"` |
 | `standing_wanted` | From the declaration |
+| `time` | Given only where `time` names the fact: `time` is a mapping from the name of a declared fact to the field `time` of 1.10, which is put on that fact's missing fact and on no other hole. A name that is not declared raises `FindError`. A declared fact that has no hole takes no time |
 
 A question that is not settled, and whose outcome no fact can change, has one missing rule (1.4). Its target is the question, its class of cases is the known facts, its examples are up to two complete cases in which the question stays open, and its forms wanted are not worked out with the reason that a decision function gives no form for a statement. Its one way is the missing rule itself.
 

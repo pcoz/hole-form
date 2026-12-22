@@ -79,7 +79,7 @@ class Examples(unittest.TestCase):
 
     def test_each_example_program_prints_its_page(self):
         names = re.findall(r"^`examples/(\w+)\.py` prints:$", self.guide, re.M)
-        self.assertEqual(["intake", "proposed_function", "rule_conflicts", "boundaries"], names)
+        self.assertEqual(["intake", "proposed_function", "rule_conflicts", "boundaries", "order_in_time"], names)
         on_disk = sorted(p.stem for p in (support.ROOT / "examples").glob("*.py"))
         self.assertEqual(sorted(names), on_disk)
         for name in names:

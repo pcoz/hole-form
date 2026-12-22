@@ -19,6 +19,7 @@ The guide is long because it is both a tutorial and a reference. Few readers nee
 
 - [Terms](#terms)
 - [Kinds of hole](#kinds-of-hole)
+- [Time in a hole](#time-in-a-hole)
 - [Hole sets and limit notices](#hole-sets-and-limit-notices)
 - [Proposals and fillings](#proposals-and-fillings)
 - [Testing a proposed function](#testing-a-proposed-function)
@@ -44,6 +45,7 @@ The guide is long because it is both a tutorial and a reference. Few readers nee
 | **owner** | The person responsible for the rules of a piece |
 | **holder of the case** | The person or system that has the facts of a case |
 | **developer** | The person who writes code for a missing calculation |
+| **decider** | The person who has the say over a choice between courses in a case |
 | **proposal** | An answer offered for a hole |
 | **filling** | A proposal that the engine has accepted and, where needed, a named person has confirmed |
 | **decision function** | A function of a program that takes the facts of a case, any of which may be absent, and returns an outcome |
@@ -53,21 +55,23 @@ A proposal can come from a person, a program or a language model. The engine dec
 
 ## Kinds of hole
 
-There are four kinds of hole. All four share a set of common fields:
+There are five kinds of hole. All five share a set of common fields:
 
 | Field | Contents |
 |---|---|
 | `form` | Always `"hole/1"` |
-| `kind` | One of the four kinds below |
+| `kind` | One of the five kinds below |
 | `about` | The things the hole concerns in the words of the piece |
 | `in` | The pieces involved, each with its version and a sha256 fingerprint |
 | `case` | The case, or `null` when the hole applies to a piece whatever the case |
 | `blocks` | The questions that are waiting on this hole and how each one currently stands |
-| `for_whom` | Who can supply what is missing: the owner, the holder of the case or the developer |
+| `for_whom` | Who can supply what is missing: the owner, the holder of the case, the developer, or for a choice the decider |
 | `owner` | The owner's name, where known |
 | `position` | An ordering hint from the engine. It is never shown to a person |
 
-The library adds two more fields. `key` is a sha256 of the fields that identify the hole. `said` holds a ready-made sentence for each of the three people the hole might be addressed to.
+The library adds two more fields. `key` is a sha256 of the fields that identify the hole. `said` holds a ready-made sentence for each of the three people the hole might be addressed to, and for a choice a fourth, for the decider.
+
+A hole of any kind may also carry the field `time`, described in [Time in a hole](#time-in-a-hole).
 
 If the engine could not work out the value of a field, the field holds `{"not worked out": reason}`. An empty list means the engine did work it out and there is nothing to list.
 
@@ -201,11 +205,134 @@ A clash is the smallest set of rules, or of rules and facts, that cannot all be 
 
 A clash made up only of rules is addressed to the owner. A clash made up only of facts and reports is addressed to the holder of the case. A clash that mixes the two is addressed to the owner, and the holder of the case is named in `also`.
 
+### Choice
+
+A choice is reported where more than one course is open in a case, the rules allow each, and the rules do not say which is to be taken. An order may go by road or by air; a deposit may be returned by transfer or by cheque. Nothing is missing from the rules in the sense of a missing rule, because the rules mean to leave the matter open. Someone has the say, and the hole asks that person. The library states the situation and records the answer. It does not weigh one course against another.
+
+| Field | Contents |
+|---|---|
+| `matter` | What is to be chosen, in the words of the piece. It is also in `about` |
+| `between` | The courses, at least two. Each has a short name (`option`), a description (`text`), what taking it would settle for the questions the hole blocks (`leads_to`), and anything else the engine holds about it, such as a cost or a time (`bears_on`) |
+| `allowed_by` | The statements that leave the courses open |
+| `decider` | The name of the person who has the say, where the piece or the case records one, or `null` |
+
+```json
+{
+ "form": "hole/1", "kind": "choice", "about": ["the carrier"],
+ "in": [{"piece": "order-rules", "version": "1", "fingerprint": "sha256:11786ca277261e99e730c3fbb7de2b6bc1e4c32b28eb46a003d40d7084f917b3"}],
+ "case": {"name": "order 1042", "fingerprint": "sha256:a0b6521a67849d391440f2f0c18f05876efa8bdd548663525c91c19936b6f1fa"},
+ "blocks": [{"question": "May the order be invoiced?", "stands": "open"}],
+ "for_whom": "decider", "owner": "Dana Levi", "position": [3],
+ "matter": "the carrier",
+ "between": [
+  {"option": "road", "text": "The order goes by road.",
+   "leads_to": [{"question": "May the order be invoiced?", "outcome": "yes, by road", "holds": "firmly"}],
+   "bears_on": [{"what": "cost", "value": "400"}, {"what": "days on the way", "value": "5"}]},
+  {"option": "air", "text": "The order goes by air.",
+   "leads_to": [{"question": "May the order be invoiced?", "outcome": "yes, by air", "holds": "firmly"}],
+   "bears_on": [{"what": "cost", "value": "1,900"}, {"what": "days on the way", "value": "1"}]}
+ ],
+ "allowed_by": [{"piece": "order-rules", "number": 2, "text": "An order goes by road or by air."}],
+ "decider": "Yael Cohen"
+}
+```
+
+A choice is addressed to the decider. It has four paragraphs in `said`, and every other kind keeps three. It sorts after a missing rule and before a missing computation, because making it can remove the need for what only the other courses wanted. A choice between courses differs from the `choice` of a missing rule, which asks the owner which of two written readings is meant for every case. A rule that always makes the choice belongs in the piece as a statement, and an engine that holds one reports no hole.
+
+## Time in a hole
+
+Many gaps have time in them. A credit check may be wanted within the week, and if none comes the offer lapses. A fact may be asked about one day and not another. An answer may stay good for a month and then go stale. The optional field `time` of a hole states these things in three members, any of which may be null.
+
+| Member | Contents |
+|---|---|
+| `wanted` | The span in which a filling is wanted, `from` and `until`, either of which may be open. `at_close` says what happens when `until` passes with no filling: `"stays wanted"` (the hole is then late) or `"lapses"` (it is no longer to be filled). With `"lapses"`, `if_unfilled` says what the lapse settles, as rows over the questions the hole blocks |
+| `true_of` | The time the fact asked for is about: `{"at": instant}`, `{"within": {"from", "until"}}` (some moment of the span, which the answer names) or `{"throughout": {"from", "until"}}` (the whole span). A missing fact only |
+| `good_for` | How long an answer stays good, as `{"amount": "30", "unit": "day"}`, counted from the time the answer is true of. A missing fact only |
+
+An instant is a date, `2027-03-05`, or a date and time with its offset, `2027-03-05T17:00:00+02:00`. One hole uses one of the two notations, and the library never compares a date with a date and time, because it does not decide where a day begins. A month later is the same day of the next month, or its last day. The span and `true_of` are part of the hole's identity, so the same fact wanted by two different dates is two holes. `good_for` and `if_unfilled` are not. A hole without `time` has the bytes, the key and the sentences it had before the field existed.
+
+The library never reads the clock. The functions that depend on the present moment take it as an argument: `times.standing(hole, at)` gives `"not yet wanted"`, `"wanted"`, `"late"` or `"lapsed"`, `Desk.offer` takes `on` (a date) for a hole in dates, and `Ledger.expire` and `Ledger.lapse` take the moment they record. A filling that has gone stale is expired in the ledger, and the keys it closed are returned to be reopened, as for a withdrawal. A hole that lapses is recorded once as lapsed.
+
+```python
+from holeform import fill, form, record, times
+
+QUESTION = "May the loan be paid out?"
+PIECE = {"piece": "loan-rules", "version": "2", "fingerprint": form.fingerprint("loan-rules 2")}
+
+# A credit check is wanted from 1 to 5 March, is about the applicant on the day it is run, and stays good 30 days.
+hole = form.finish({
+    "form": "hole/1", "kind": "missing fact", "about": ["the credit check is clear"],
+    "in": [PIECE], "case": {"name": "loan 77", "fingerprint": form.fingerprint("loan 77")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "holder of the case", "owner": "Dana Levi", "position": [1],
+    "thing": "the credit check is clear", "takes": "so or not so", "values": ["so", "not so"],
+    "unit": None, "needed_by": [],
+    "each_value": [{"value": "so", "question": QUESTION, "outcome": "yes", "holds": "firmly"},
+                   {"value": "not so", "question": QUESTION, "outcome": "no", "holds": "firmly"}],
+    "may_be_unknown": True, "standing_wanted": ["source"],
+    "time": {"wanted": {"from": "2027-03-01", "until": "2027-03-05", "at_close": "lapses",
+                        "if_unfilled": [{"question": QUESTION, "outcome": "no", "holds": "by the offer's terms"}]},
+             "true_of": {"within": {"from": "2027-03-01", "until": "2027-03-05"}},
+             "good_for": {"amount": "30", "unit": "day"}},
+})
+print(hole["said"]["holder of the case"])
+print()
+for day in ("2027-02-28", "2027-03-03", "2027-03-06"):
+    print(day, times.standing(hole, day))
+print("Good until:", times.good_until(hole, "2027-03-03"))
+print("A month after 31 January 2027:", times.later("2027-01-31", "1", "month"))
+print()
+
+
+class Engine:
+    def check_value(self, hole, value):
+        return {"closes": True, "clash": None}
+
+    def describe(self):
+        return {"name": "loan engine", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+ledger = record.Ledger()
+desk = fill.Desk(Engine(), ledger)
+proposal = {"form": "proposal/1", "for": hole["key"], "returns": "value",
+            "content": {"value": "so", "source": "the credit bureau", "at": "2027-03-03"},
+            "by": {"role": "holder of the case", "what": "source", "name": "the credit bureau", "version": None},
+            "cost": None}
+early = desk.offer(proposal, hole, [hole["key"]], "2027-02-28T09:00:00Z", on="2027-02-28")
+print("On 28 February:", early.state + ",", early.reason)
+taken = desk.offer(proposal, hole, [hole["key"]], "2027-03-03T09:00:00Z", on="2027-03-03")
+taken.use("2027-03-03T09:00:00Z")
+print("On 3 March:", taken.state + ", good until", ledger.good_until(taken.filling))
+print("Expired on 2 April:", len(ledger.expire("2027-04-02", when="2027-04-02T09:00:00Z")), "holes to reopen")
+print("Expired on 3 April:", len(ledger.expire("2027-04-03", when="2027-04-03T09:00:00Z")), "hole to reopen")
+print("In force:", ledger.standing())
+```
+
+It prints:
+
+```
+Is it so or not so that the credit check is clear? This concerns the case "loan 77" under loan-rules. It is needed for the question "May the loan be paid out?" If it is "so", the answer to "May the loan be paid out?" is "yes" (firmly). If it is "not so", the answer to "May the loan be paid out?" is "no" (firmly). You may answer that it is not known. The hole then stays open. Please say where the answer comes from. An answer is wanted from 2027-03-01 until 2027-03-05, both included. If none has come by 2027-03-05, the hole lapses and is no longer to be filled. Then the answer to "May the loan be paid out?" is "no" (by the offer's terms). The answer is to be true on some day from 2027-03-01 until 2027-03-05. Please say with it the day it is true of. An answer stays good for 30 days from the time it is true of. After that the hole opens again.
+
+2027-02-28 not yet wanted
+2027-03-03 wanted
+2027-03-06 lapsed
+Good until: 2027-04-02
+A month after 31 January 2027: 2027-02-28
+
+On 28 February: refused, the hole is not yet wanted: it is wanted from 2027-03-01
+On 3 March: in use, good until 2027-04-02
+Expired on 2 April: 0 holes to reopen
+Expired on 3 April: 1 hole to reopen
+In force: []
+```
+
+The library records what a lapse settles and passes it on. The engine decides what follows. Passing a hole to another party when its span closes, and the capacity of the people asked, are not part of the format.
+
 ## Hole sets and limit notices
 
 An engine hands over its holes as a **hole set** (`"hole-set/1"`). A hole set covers either one answer (`"of": {"answer": question}`) or a piece and a list of questions (`"of": {"questions": [...]}`).
 
-The library sorts the holes in a fixed order: clashes first, then missing rules, missing computations and missing facts. Within a kind they are sorted by `position` and then by `key`. The same input always produces the same bytes whatever the hash seed.
+The library sorts the holes in a fixed order: clashes first, then missing rules, then each choice, then missing computations and missing facts. Within a kind they are sorted by `position` and then by `key`. The same input always produces the same bytes whatever the hash seed.
 
 For each waiting question, the hole set lists the **ways** of settling it. A way is a smallest group of holes which, once all are filled, settles the question. A question can have several ways. Each entry also says whether the engine's search for ways was `complete`.
 
@@ -251,9 +378,12 @@ Each kind of hole accepts certain kinds of proposal:
 | Missing computation, grade 3 | `definition` |
 | Missing rule | `statement`, or `choice` among the listed readings |
 | Clash | `repair` |
+| Choice | `choice`, as `{"option": the name of a listed course, "why": words or null}` |
 | Any hole | `cannot tell` |
 
-The specification gives the full table of who may propose for each kind. For example, nobody proposes for a grade 1 computation, and a language model may only point to one of the repairs already listed for a clash.
+The specification gives the full table of who may propose for each kind. For example, nobody proposes for a grade 1 computation, and a language model may only point to one of the repairs already listed for a clash. Anyone may propose a course for a choice, and only a listed course is taken.
+
+A value for a hole with `true_of` or `good_for` says the time it is true of, as `"at"`, or `"from"` and `"until"` for a span it holds throughout. A value without it, or true of another time, is recorded as "cannot tell". A proposal for a hole not yet wanted, or lapsed, is refused, and one for a late hole is taken and recorded as late.
 
 A proposal that breaks these terms is recorded as "cannot tell" with the reason kept. This covers an exception, a function that runs past its time limit, no return value, a value the hole does not list, a floating-point value and a proposal for a hole that is not open. In each case the engine receives no value and the hole stays open.
 
@@ -268,12 +398,13 @@ The following always need confirmation by a named person:
 
 - every rule;
 - every choice between readings;
+- every choice between courses, unless the decider proposed it as a named person;
 - every repair;
 - every definition for a grade 3 computation;
 - the registration of every function;
 - every fact that did not come from the holder of the case as a named person or from a named source.
 
-Facts are confirmed by the holder of the case and functions by a developer. A repair to a fact or a report is confirmed by the holder of the case. Everything else is confirmed by the owner. A confirmation with no name, or from the wrong person, is refused.
+Facts are confirmed by the holder of the case and functions by a developer. A repair to a fact or a report is confirmed by the holder of the case. A choice between courses is confirmed by the decider. Everything else is confirmed by the owner. A confirmation with no name, or from the wrong person, is refused.
 
 When the engine accepts a proposal, it is saying that the proposal closes the hole and conflicts with nothing else it holds. Whether the proposal is what the owner intended is a separate matter, which is why confirmation is required. Every acceptance message carries a reminder of this.
 
@@ -355,16 +486,19 @@ A function that has passed and been registered by a named developer (`harness.Re
 
 Each entry (`"filling/1"`) records:
 
-- the step reached: `proposed`, `refused`, `cannot tell`, `accepted`, `confirmed`, `in use` or `withdrawn`;
+- the step reached: `proposed`, `refused`, `cannot tell`, `accepted`, `confirmed`, `in use`, `withdrawn` or `expired`, or `lapsed` for a hole whose span closed with no filling;
 - the hole's key and fingerprint and the content of the proposal;
 - who proposed it, what the engine checked, who confirmed it and who withdrew it;
 - the versions of the pieces, of this library and of the engine;
 - the fingerprint of the harness report, where there was one;
-- the keys of the holes that the filling closed and opened.
+- the keys of the holes that the filling closed and opened;
+- for a hole with `time`, on the accepted entry, where the hole stood, the time the value is true of and until when it is good.
 
 The caller passes in every timestamp and the library never reads the clock, so a ledger can be reproduced exactly. Entries that arrive out of order are refused.
 
 The library works out what a filling closed by comparing two hole sets from the engine, one from before the filling and one from after. When a filling is withdrawn, the ledger states which holes should reopen: every hole the filling closed that no other current filling also closes. `record.check_reopening()` compares that list with what the engine then finds and names any hole that differs.
+
+`Ledger.expire(at)` closes the fillings whose `good_until` is before `at` and returns the keys to reopen, as a withdrawal does. `Ledger.lapse(hole, at)` records once that a hole's span closed with no filling. An entry of a hole without `time` has the fields it always had, so a ledger written by an earlier release reads and can be added to.
 
 If a piece changes, a filling recorded against the earlier version is listed as "to be carried over". It is not used for the new version until it has been checked again. Refused proposals are kept and are shown to whoever next proposes for the same hole.
 
@@ -373,8 +507,8 @@ If a piece changes, a filling recorded against the earlier version is listed as 
 A view is a report built from a hole set, and for the readiness report also from a ledger. Views do not call the engine.
 
 - **Host interface** (`views.interface`). Given a hole set for a piece and its questions with no case, this view lists the facts that a host system has to supply. It gives the list in three forms: a table, a JSON Schema (Draft 2020-12) with one property for each fact, and a list of tool descriptions for an agent that has to fetch each fact. The three forms are generated from one list of rows, so they always agree. No fact is marked as required since the holder of the case may not know it.
-- **Readiness report** (`views.readiness`). This view counts the holes by kind and by the person who has to act, with limit notices counted separately. It lists each question as ready, blocked (with the holes that block it) or not reached. It names the one filling that would unblock the most, and it shows the trail of what was closed, by whom and when. A piece is reported as ready only when it has no holes, no limit notices and nothing unmapped, and the hole set is complete.
-- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
+- **Readiness report** (`views.readiness`). This view counts the holes by kind and by the person who has to act, with limit notices counted separately. It lists each question as ready, blocked (with the holes that block it) or not reached. It names the one filling that would unblock the most, and it shows the trail of what was closed, by whom and when. A piece is reported as ready only when it has no holes, no limit notices and nothing unmapped, and the hole set is complete. Given the present moment (`at` for holes in dates and times, `on` for holes in dates), it also says where each hole stands in time, counts the holes not yet wanted, late and lapsed, and lists in `due` the holes with an `until`, soonest first, with the person each is for.
+- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to, and a choice a fourth, for the decider. A hole with `time` says by when an answer is wanted, what follows if none comes, what time the answer is to be true of and how long it stays good. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
 
 ## Finder
 
@@ -1013,7 +1147,7 @@ The engine accepted the model's value, and the value came into use only after th
 
 ## Example programs
 
-The folder `examples/` holds four short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
+The folder `examples/` holds five short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
 
 The subfolder [`examples/qa/`](../examples/qa/README.md) holds a longer example with a guide of its own. It is called Checking Decision Code. It runs seven checks on a small program that makes a decision, confirms each result by calling that program directly and shows how the results are written up. The method serves for your own code and for code that other people maintain.
 
@@ -1100,6 +1234,41 @@ The two functions give different answers in 4 cases of the 14 tried. Only the bo
   {'the delivery zone': 'far', 'the order total': '100.00'}: free, then 9.95
   {'the delivery zone': 'near', 'the order total': '60.00', 'the voucher': '10.00'}: free, then 4.95
   {'the delivery zone': 'near', 'the order total': '62.40', 'the voucher': '12.40'}: free, then 4.95
+```
+
+The fifth program follows an order through time. The order may be invoiced when its goods are picked, an export licence is held (a fact good for 30 days) and a carrier is chosen (a choice wanted by a date, which goes to road if nobody chooses). The program prints who is asked for what and by when, takes the fillings on three dates, shows the licence going stale and its hole opening again, and in a second run shows the choice lapsing.
+
+`examples/order_in_time.py` prints:
+
+```
+First run
+On 2027-03-01, the order is waiting for:
+  the second of three, missing fact: "the goods are picked", from the holder of the case, by 2027-03-05 (wanted).
+  the third of three, missing fact: "an export licence is held", from the holder of the case, by 2027-03-06 (wanted).
+  the first of three, choice: "the carrier", from the decider, by 2027-03-07 (wanted).
+
+The decider is told:
+  Which course is to be taken for "the carrier": "road" or "air"? The piece allows each of these courses and does not say which is to be taken. They are left open by statement 2 of order-rules: "An order goes by road or by air." The first course is "road": "The order goes by road." Taking it, the answer to "May the order be invoiced?" is "yes, by road, once the goods are picked and the licence is held" (firmly). What is also held about it: cost, "400"; days on the way, "5". The second course is "air": "The order goes by air." Taking it, the answer to "May the order be invoiced?" is "yes, by air, once the goods are picked and the licence is held" (firmly). What is also held about it: cost, "1,900"; days on the way, "1". This concerns the case "order 1042" under order-rules. It is needed for the question "May the order be invoiced?" The piece records Yael Cohen as the one who has the say. A choice you make yourself is used without a further confirmation. A choice proposed by anyone else waits for your confirmation. An answer is wanted by 2027-03-07. If none has come by 2027-03-07, the hole lapses and is no longer to be filled. Then the answer to "May the order be invoiced?" is "yes, by road, once the goods are picked and the licence is held" (by statement 3).
+
+  the goods are picked: in use.
+  an export licence is held: in use.
+  the carrier: in use.
+On 2027-03-04, the order may be invoiced.
+  The licence is good until 2027-04-02.
+
+On 2027-04-03 the licence has gone stale. Holes to reopen: 1.
+On 2027-04-03, the order is waiting for:
+  the first of one, missing fact: "an export licence is held", from the holder of the case, by 2027-03-06 (late).
+
+Second run
+  the goods are picked: in use.
+  an export licence is held: in use.
+On 2027-03-08, the order is waiting for:
+  the first of one, choice: "the carrier", from the decider, by 2027-03-07 (lapsed).
+  the carrier: refused, the hole lapsed when its span closed at 2027-03-07.
+  The lapse is recorded on line 9 of the ledger: the span closed at 2027-03-07 with no filling in force.
+  The decider had been told: If none has come by 2027-03-07, the hole lapses and is no longer to be filled. Then the answer to "May the order be invoiced?" is "yes, by road, once the goods are picked and the licence is held" (by statement 3).
+On 2027-03-08, the order may be invoiced.
 ```
 
 ## Release manifests and pins

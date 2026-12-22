@@ -1,6 +1,6 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
-The format (specification 1). This module defines the four kinds of hole, the hole set with its ways, and the limit
+The format (specification 1). This module defines the five kinds of hole, the hole set with its ways, and the limit
 notice. It validates them, writes their canonical bytes, computes the key and sorts holes into their order.
 
 The field tables below are the one source of the form. Validation, the key, the order and the JSON Schema file
@@ -16,15 +16,18 @@ import hashlib
 import json
 import re
 
-from . import words
+from . import times, words
 
 HOLE = "hole/1"
 HOLE_SET = "hole-set/1"
 LIMIT = "limit/1"
 NOT_WORKED_OUT = "not worked out"
 
-KINDS = ("clash", "missing rule", "missing computation", "missing fact")          # the order of 1.8, rule 1
+KINDS = ("clash", "missing rule", "choice", "missing computation", "missing fact")    # the order of 1.8, rule 1
 ADDRESSEES = ("owner", "holder of the case", "developer")
+# The four parties a hole can be addressed to. The decider has the say over a choice in a case (specification 1.9);
+# only a choice is addressed to the decider, and only a choice has a paragraph for the decider in said.
+PARTIES = ADDRESSEES + ("decider",)
 STANDS = ("open", "refused", "leaning", "supposed")
 TAKES = ("so or not so", "one of", "an amount")
 SO_OR_NOT_SO = ["so", "not so"]
@@ -56,6 +59,7 @@ KIND_FIELDS = {
                             "checks", "needed_by"),
     "missing rule": ("target", "unsettled", "examples", "form_wanted", "choice", "needed_by"),
     "clash": ("members", "where", "repairs", "also"),
+    "choice": ("matter", "between", "allowed_by", "decider"),
 }
 # The fields of each kind that may take {"not worked out": reason} in place of a value (specification 1.1). Identity
 # fields, structural fields and the addressee must always be given; a computation's inputs may be not worked out only
@@ -65,6 +69,7 @@ MAY_BE_NOT_WORKED_OUT = {
     "missing computation": ("inputs", "thresholds", "cases", "needed_by"),
     "missing rule": ("unsettled", "examples", "form_wanted", "needed_by"),
     "clash": ("repairs",),
+    "choice": ("allowed_by",),
 }
 IDENTITY_COMMON = ("form", "kind", "in", "case")
 IDENTITY = {
@@ -72,11 +77,15 @@ IDENTITY = {
     "missing computation": ("thing", "grade", "definition"),
     "missing rule": ("target", "unsettled", "choice"),
     "clash": ("members",),
+    "choice": ("matter", "between"),
 }
 MEMBER_IDENTITY = ("what", "piece", "number", "text")
-# Fields a hole of a kind may carry or leave out (specification 16). A hole without them validates. shown_by holds
-# the cases that show the hole, each with the outcome the decision function gave for it.
-OPTIONAL_FIELDS = {"missing fact": ("shown_by",), "missing rule": ("shown_by",)}
+# Fields a hole of a kind may carry or leave out (specifications 16 and 1.10). A hole without them validates, and has
+# the bytes, key and sentences it would have had before they existed. shown_by holds the cases that show the hole,
+# each with the outcome the decision function gave for it; time holds the span in which a filling is wanted, the time
+# the fact asked for is true of, and how long a filling stays good.
+OPTIONAL_FIELDS = {"missing fact": ("shown_by", "time"), "missing rule": ("shown_by", "time"),
+                   "missing computation": ("time",), "clash": ("time",), "choice": ("time",)}
 CASE_FIELDS = ("question", "facts", "outcome", "holds")
 LIMIT_FIELDS = ("form", "limit", "how_far", "remains", "next_steps", "threshold", "ends", "width", "blocks")
 SET_FIELDS = ("form", "of", "holes", "ways", "limits", "not_mapped", "complete", "engine")
@@ -169,15 +178,37 @@ def reduce_member(m):
     return {f: m.get(f) for f in MEMBER_IDENTITY}
 
 
+def _time_identity(hole):
+    """The part of a hole's time that is part of its identity: wanted without if_unfilled, and true_of. None where
+    the hole has neither, so that a hole with no time, or with good_for alone, keeps the identity it had."""
+    t = hole.get("time")
+    if not isinstance(t, dict):
+        return None
+    w, tof = t.get("wanted"), t.get("true_of")
+    if w is None and tof is None:
+        return None
+    if isinstance(w, dict):
+        w = {f: v for f, v in w.items() if f != "if_unfilled"}
+    return {"wanted": w, "true_of": tof}
+
+
 def identity_of(hole):
     ident = {f: hole.get(f) for f in IDENTITY_COMMON}
     kind = hole.get("kind")
     if kind == "clash":
         members = hole.get("members") or []
         ident["members"] = sorted((reduce_member(m) for m in members), key=_canon)
+    elif kind == "choice":
+        ident["matter"] = hole.get("matter")
+        between = hole.get("between")
+        ident["between"] = sorted(o.get("option") for o in between if isinstance(o, dict)) \
+            if isinstance(between, list) else between
     else:
         for f in IDENTITY.get(kind, ()):
             ident[f] = hole.get(f)
+    t = _time_identity(hole)
+    if t is not None:
+        ident["time"] = t
     return ident
 
 
@@ -202,7 +233,7 @@ def order_key(hole):
 
 
 def sort_holes(holes):
-    """The order of 1.8: kind (clash, missing rule, missing computation, missing fact), position, key."""
+    """The order of 1.8: kind (clash, missing rule, choice, missing computation, missing fact), position, key."""
     return sorted(holes, key=order_key)
 
 
@@ -430,7 +461,7 @@ def _takes_values_unit(c, x, where):
 def _common(c, h, computed):
     kind = h.get("kind")
     if kind not in KINDS:
-        c.fault("The kind %s is not one of the four kinds of hole (%s)" % (json.dumps(kind, ensure_ascii=False),
+        c.fault("The kind %s is not one of the five kinds of hole (%s)" % (json.dumps(kind, ensure_ascii=False),
                                                                           ", ".join(KINDS)))
         return False
     fields = COMMON + KIND_FIELDS[kind] + (COMPUTED if computed else ())
@@ -469,8 +500,8 @@ def _common(c, h, computed):
         if not (isinstance(case["fingerprint"], str) and SHA256.match(case["fingerprint"])):
             c.fault('The fingerprint of the case is not "sha256:" and 64 hexadecimal digits')
     _blocked(c, h["blocks"], "the field blocks", nonempty=True)
-    if h["for_whom"] not in ADDRESSEES:
-        c.fault("The field for_whom is %r, not one of %s" % (h["for_whom"], ", ".join(ADDRESSEES)))
+    if h["for_whom"] not in PARTIES:
+        c.fault("The field for_whom is %r, not one of %s" % (h["for_whom"], ", ".join(PARTIES)))
     c.opt_string(h["owner"], "the field owner")
     if c.lst(h["position"], "the field position"):
         for i, e in enumerate(h["position"]):
@@ -479,12 +510,140 @@ def _common(c, h, computed):
     if computed:
         if not (isinstance(h["key"], str) and SHA256.match(h["key"])):
             c.fault('The key is not "sha256:" and 64 hexadecimal digits')
-        if not c.obj(h["said"], "the field said", ADDRESSEES):
+        parties = said_parties(h)
+        if not c.obj(h["said"], "the field said", parties):
             pass
         else:
-            for a in ADDRESSEES:
+            for a in parties:
                 c.string(h["said"][a], "the sentence said to the %s" % a)
+    if "time" in h:
+        _time(c, h)
     return True
+
+
+def said_parties(hole):
+    """The addressees of the paragraphs of said: the decider beside the three for a choice, the three otherwise."""
+    return PARTIES if hole.get("kind") == "choice" else ADDRESSEES
+
+
+def _instant(c, v, where, seen):
+    """A real instant, in the notation of the hole's other instants. seen collects the notations met."""
+    if not c.string(v, where):
+        return None
+    try:
+        n = times.check(v)
+    except times.TimeError as e:
+        c.fault("%s: %s" % (where[0].upper() + where[1:], str(e)))
+        return None
+    seen.append((n, where))
+    return n
+
+
+def _span(c, v, where, seen, both):
+    """A span {"from", "until"}: each end a real instant, from not after until; both ends given where both is true."""
+    if not c.obj(v, where, ("from", "until")):
+        return
+    ok = True
+    for e in ("from", "until"):
+        if v[e] is None:
+            if both:
+                c.fault("The end %s of %s is missing; both ends of the span are given" % (e, where))
+            continue
+        ok = _instant(c, v[e], "the %s of %s" % (e, where), seen) is not None and ok
+    if ok and v["from"] is not None and v["until"] is not None:
+        try:
+            if times.compare(v["from"], v["until"]) > 0:
+                c.fault("The from of %s is after its until" % where)
+        except times.TimeError:
+            pass
+    if not both and v["from"] is None and v["until"] is None:
+        c.fault("%s gives neither from nor until; at least one is given" % where)
+
+
+def _rows(c, v, where, qs):
+    """Rows {"question", "outcome", "holds"} over questions the hole blocks, or not worked out with a reason."""
+    if isinstance(v, dict) and NOT_WORKED_OUT in v:
+        reason = v.get(NOT_WORKED_OUT)
+        if set(v) != {NOT_WORKED_OUT} or not isinstance(reason, str) or not reason.strip():
+            c.fault("%s is not worked out and gives no reason" % where)
+        elif STOPPED.search(reason):
+            c.fault("%s gives a limit that was reached as its reason. A limit that was reached is reported in a "
+                    "limit notice" % where)
+        return
+    if not c.lst(v, where):
+        return
+    for i, r in enumerate(v):
+        w = "row %d of %s" % (i, where)
+        if c.obj(r, w, ("question", "outcome", "holds")):
+            if c.string(r["question"], "the question of %s" % w) and r["question"] not in qs:
+                c.fault("The question of %s is not among the questions the hole blocks" % w)
+            c.string(r["outcome"], "the outcome of %s" % w)
+            c.string(r["holds"], "the holds of %s" % w)
+
+
+def _time(c, h):
+    """The field time (specification 1.10)."""
+    t = h["time"]
+    if not c.obj(t, "the field time", times.TIME_FIELDS):
+        return
+    if all(t[f] is None for f in times.TIME_FIELDS):
+        c.fault("The field time gives none of wanted, true_of and good_for; a hole with no time leaves the field out")
+        return
+    seen = []
+    w = t["wanted"]
+    if w is not None and c.obj(w, "the wanted of the field time", times.WANTED_FIELDS):
+        _span(c, {"from": w["from"], "until": w["until"]}, "the wanted of the field time", seen, both=False)
+        close = w["at_close"]
+        if close not in times.AT_CLOSE:
+            c.fault('The at_close of the wanted of the field time is %s, not "stays wanted" or "lapses"' %
+                    json.dumps(close, ensure_ascii=False))
+        elif close == "lapses" and w["until"] is None:
+            c.fault('The wanted of the field time lapses with no until; a hole lapses only when its span closes')
+        if close == "lapses" and w["until"] is not None:
+            if w["if_unfilled"] is None:
+                c.fault('The wanted of the field time lapses and does not give if_unfilled, what the lapse settles '
+                        '(rows, or not worked out)')
+            else:
+                _rows(c, w["if_unfilled"], "the if_unfilled of the field time", _questions(h))
+        elif w["if_unfilled"] is not None:
+            c.fault('The field time gives if_unfilled without "lapses"; it is given only for a hole that lapses')
+    tof = t["true_of"]
+    if tof is not None:
+        if h["kind"] != "missing fact":
+            c.fault("The field time gives true_of on a %s; only a missing fact is true of a time" % h["kind"])
+        elif not isinstance(tof, dict) or len(tof) != 1 or next(iter(tof)) not in times.TRUE_OF:
+            if isinstance(tof, dict) and len([k for k in tof if k in times.TRUE_OF]) > 1:
+                c.fault("The true_of of the field time gives %s at once; it takes one form" %
+                        " and ".join(k for k in times.TRUE_OF if k in tof))
+            else:
+                c.fault('The true_of of the field time is not one of {"at": instant}, {"within": span} and '
+                        '{"throughout": span}')
+        else:
+            form_ = next(iter(tof))
+            if form_ == "at":
+                _instant(c, tof["at"], "the at of the true_of of the field time", seen)
+            else:
+                _span(c, tof[form_], "the %s of the true_of of the field time" % form_, seen, both=True)
+    g = t["good_for"]
+    if g is not None:
+        if h["kind"] != "missing fact":
+            c.fault("The field time gives good_for on a %s; only a missing fact has a filling that goes stale" %
+                    h["kind"])
+        elif c.obj(g, "the good_for of the field time", ("amount", "unit")):
+            a = g["amount"]
+            if not (isinstance(a, str) and re.match(r"^[1-9][0-9]*$", a)):
+                c.fault("The amount of the good_for of the field time is not a whole number above zero written as "
+                        "a string")
+            if g["unit"] not in times.TIME_UNITS:
+                c.fault("The unit of the good_for of the field time is %s, not one of %s" % (
+                    json.dumps(g["unit"], ensure_ascii=False), ", ".join(times.TIME_UNITS)))
+            elif g["unit"] not in times.DATE_UNITS and any(n == times.DATE for n, _ in seen):
+                c.fault("The unit of the good_for of the field time is %s, and the hole is in dates, which count in "
+                        "%s" % (g["unit"], ", ".join(times.DATE_UNITS)))
+    kinds = sorted({n for n, _ in seen})
+    if len(kinds) > 1:
+        c.fault("The field time writes its instants in two notations, a date and a date with a time; every instant "
+                "of one hole is in one notation")
 
 
 def _pieces(h):
@@ -837,6 +996,41 @@ def _clash(c, h):
                 c.fault("The field also names the party already in for_whom")
 
 
+def _choice(c, h):
+    """A choice (specification 1.9): more than one course is open in the case, the piece allows each, and the piece
+    does not say which is to be taken."""
+    k = "choice"
+    c.string(h["matter"], "the field matter")
+    if isinstance(h["matter"], str) and isinstance(h["about"], list) and h["matter"] not in h["about"]:
+        c.fault("The field about does not name the matter of the choice")
+    qs, pieces = _questions(h), _pieces(h)
+    if c.lst(h["between"], "the field between"):
+        if len(h["between"]) < 2:
+            c.fault("The field between holds fewer than two courses; a choice is between at least two")
+        names = []
+        for i, o in enumerate(h["between"]):
+            w = "the course between[%d]" % i
+            if not c.obj(o, w, ("option", "text", "leads_to", "bears_on")):
+                continue
+            if c.string(o["option"], "the option of %s" % w):
+                names.append(o["option"])
+            c.string(o["text"], "the text of %s" % w)
+            _rows(c, o["leads_to"], "the leads_to of %s" % w, qs)
+            if c.lst(o["bears_on"], "the bears_on of %s" % w):
+                for j, b in enumerate(o["bears_on"]):
+                    bw = "bears_on[%d] of %s" % (j, w)
+                    if c.obj(b, bw, ("what", "value")):
+                        c.string(b["what"], "the what of %s" % bw)
+                        c.string(b["value"], "the value of %s" % bw)
+        if len(set(names)) != len(names):
+            c.fault("The field between names one option twice")
+    if _value_or_nwo(c, h, "allowed_by", k):
+        _statement_refs(c, h["allowed_by"], "the field allowed_by", pieces)
+    c.opt_string(h["decider"], "the field decider")
+    if h["for_whom"] != "decider":
+        c.fault("The field for_whom of a choice must be the decider")
+
+
 def _hole_faults(h, internal, computed):
     c = _Check("hole", internal)
     _json_faults(h, "", c.faults)
@@ -850,7 +1044,7 @@ def _hole_faults(h, internal, computed):
     if not _common(c, h, computed):
         return c.faults
     {"missing fact": _fact, "missing computation": _computation, "missing rule": _rule,
-     "clash": _clash}[h["kind"]](c, h)
+     "clash": _clash, "choice": _choice}[h["kind"]](c, h)
     c.phrases(h, "the hole", skip=("key", "position", "fingerprint", "said"))
     return c.faults
 
@@ -906,7 +1100,7 @@ def _finished_faults(h, internal):
     for f in sorted(h):
         if f not in ("key", "said") and _canon(want[f]) != _canon(h[f]):
             out.append("The field %s is not as the package gives it (its order or its sentences differ)." % f)
-    for a in ADDRESSEES:
+    for a in said_parties(h):
         if a in h["said"] and h["key"] in h["said"][a]:
             out.append("The sentence said to the %s holds the key." % a)
     return out
@@ -1276,6 +1470,55 @@ def _field_schemas():
         "shown_by": _s("array", minItems=1, items=_s("object", properties={
             "question": text, "facts": _s("object", additionalProperties=_s("string")), "outcome": text,
             "holds": text}, required=list(CASE_FIELDS), additionalProperties=False)),
+        "time": {"$ref": "#/$defs/time"},
+        "matter": text,
+        "between": _s("array", minItems=2, items=_s("object", properties={
+            "option": text, "text": text, "leads_to": {"anyOf": [{"$ref": "#/$defs/rows"}, _nwo_schema()]},
+            "bears_on": _s("array", items=_s("object", properties={"what": text, "value": text},
+                                             required=["what", "value"], additionalProperties=False))},
+            required=["option", "text", "leads_to", "bears_on"], additionalProperties=False)),
+        "allowed_by": {"anyOf": [refs, _nwo_schema()]},
+        "decider": opt_text,
+        "said_choice": _s("object", properties={a: text for a in PARTIES}, required=list(PARTIES),
+                          additionalProperties=False),
+    }
+
+
+INSTANT = (r"^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+           r"(T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2}))?$")
+
+
+def _time_schemas():
+    """The schemas of the field time (specification 1.10). The schema checks the shape; form.validate() checks that
+    each instant is a real date or time, that one hole uses one notation, the order of the ends of a span, and which
+    kinds may carry which member."""
+    instant = {"$ref": "#/$defs/instant"}
+    opt_instant = {"anyOf": [instant, {"type": "null"}]}
+    span = _s("object", properties={"from": instant, "until": instant}, required=["from", "until"],
+              additionalProperties=False)
+    return {
+        "instant": _s("string", pattern=INSTANT),
+        "rows": _s("array", items=_s("object", properties={"question": _s("string", minLength=1),
+                                                           "outcome": _s("string", minLength=1),
+                                                           "holds": _s("string", minLength=1)},
+                                     required=["question", "outcome", "holds"], additionalProperties=False)),
+        "time": _s("object", properties={
+            "wanted": {"anyOf": [{"type": "null"}, _s("object", properties={
+                "from": opt_instant, "until": opt_instant, "at_close": {"enum": list(times.AT_CLOSE)},
+                "if_unfilled": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/rows"},
+                                          {"$ref": "#/$defs/not_worked_out"}]}},
+                required=list(times.WANTED_FIELDS), additionalProperties=False)]},
+            "true_of": {"anyOf": [{"type": "null"},
+                                  _s("object", properties={"at": instant}, required=["at"],
+                                     additionalProperties=False),
+                                  _s("object", properties={"within": span}, required=["within"],
+                                     additionalProperties=False),
+                                  _s("object", properties={"throughout": span}, required=["throughout"],
+                                     additionalProperties=False)]},
+            "good_for": {"anyOf": [{"type": "null"}, _s("object", properties={
+                "amount": _s("string", pattern=r"^[1-9][0-9]*$"), "unit": {"enum": list(times.TIME_UNITS)}},
+                required=["amount", "unit"], additionalProperties=False)]}},
+            required=list(times.TIME_FIELDS), additionalProperties=False),
     }
 
 
@@ -1296,6 +1539,7 @@ def json_schema():
         "blocked": _s("object", properties={"question": text, "stands": {"enum": list(STANDS)}},
                       required=["question", "stands"], additionalProperties=False),
     }
+    defs.update(_time_schemas())
     for kind in KINDS:
         props = {}
         for name in COMMON + KIND_FIELDS[kind] + COMPUTED + OPTIONAL_FIELDS.get(kind, ()):
@@ -1303,6 +1547,10 @@ def json_schema():
                 props[name] = {"const": kind}
             elif name == "needed_by" and kind == "missing rule":
                 props[name] = f["needed_by_blocked"]
+            elif name == "said" and kind == "choice":
+                props[name] = f["said_choice"]
+            elif name == "for_whom" and kind == "choice":
+                props[name] = {"const": "decider"}
             else:
                 props[name] = f[name]
         defs["hole-" + kind.replace(" ", "-")] = _s("object", properties=props,

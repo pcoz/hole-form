@@ -10,7 +10,7 @@ printed.
 """
 import re
 
-from . import LIMITS, form, words
+from . import LIMITS, form, times, words
 
 SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
@@ -171,24 +171,63 @@ def rank(hole_set):
         singles, on_way
 
 
-def readiness(hole_set, ledger=None, since=0):
+def _standings(holes, at, on):
+    """Where each hole stands in time at the present moment: at for holes in dates and times, on for holes in dates.
+    None where no moment is given."""
+    if at is None and on is None:
+        return None
+    if at is not None and times.notation(at) != times.DATE_TIME:
+        raise ViewError("The moment at is %r, which is not a date and time with its offset." % (at,))
+    if on is not None and times.notation(on) != times.DATE:
+        raise ViewError("The date on is %r, which is not a calendar date (YYYY-MM-DD)." % (on,))
+    out = {}
+    for h in holes:
+        own = times.notation_of(h)
+        w = (times.time_of(h) or {}).get("wanted")
+        if w is None or own is None:
+            out[h["key"]] = "wanted"
+            continue
+        now = on if own == times.DATE else at
+        if now is None:
+            raise ViewError("The hole set holds a hole whose span is in %s, and %s was not given." % (
+                "dates" if own == times.DATE else "dates and times", "on" if own == times.DATE else "at"))
+        out[h["key"]] = times.standing(h, now)
+    return out
+
+
+def readiness(hole_set, ledger=None, since=0, at=None, on=None):
     """The readiness report of a hole set: counts, questions, the next filling, ready, the trail and the two
-    limitations."""
+    limitations. With the present moment given (at, a date and time; on, a date), each hole is named with where it
+    stands in time, the counts gain the holes not yet wanted, late and lapsed, and the part due lists the holes with
+    an until (specification 5.2)."""
     form.check(hole_set)
     holes = hole_set["holes"]
     questions = form.questions_of(hole_set)
     names = dict(zip([h["key"] for h in holes], words.listed(holes)))
-    counts = {"by kind": {k: sum(1 for h in holes if h["kind"] == k) for k in form.KINDS},
-              "by party": {a: sum(1 for h in holes if h["for_whom"] == a) for a in form.ADDRESSEES},
+    present = {h["kind"] for h in holes}
+    kinds = [k for k in form.KINDS if k != "choice" or k in present]
+    parties = list(form.ADDRESSEES) + (["decider"] if "choice" in present else [])
+    counts = {"by kind": {k: sum(1 for h in holes if h["kind"] == k) for k in kinds},
+              "by party": {a: sum(1 for h in holes if h["for_whom"] == a) for a in parties},
               "limit notices": len(hole_set["limits"]),
               "not mapped": len(hole_set["not_mapped"])}
+    standings = _standings(holes, at, on)
+    if standings is not None:
+        counts["in time"] = {s: sum(1 for h in holes if standings[h["key"]] == s)
+                             for s in ("not yet wanted", "late", "lapsed")}
     qrows = []
     for q in questions:
-        blockers = [names[h["key"]] for h in holes if q in [b["question"] for b in h["blocks"]]]
+        blocking = [h for h in holes if q in [b["question"] for b in h["blocks"]]]
+        blockers = [names[h["key"]] for h in blocking]
         limits = [n["limit"] for n in hole_set["limits"] if q in [b["question"] for b in n["blocks"]]]
         state = "not reached" if limits else "blocked" if blockers else "ready"
-        qrows.append({"question": q, "stands": state, "holes": blockers, "limits": limits})
+        row = {"question": q, "stands": state, "holes": blockers, "limits": limits}
+        if standings is not None:
+            row["in time"] = [standings[h["key"]] for h in blocking]
+        qrows.append(row)
     ranked, singles, on_way = rank(hole_set)
+    if standings is not None:
+        ranked = [h for h in ranked if standings[h["key"]] in ("wanted", "late")]
     exact = all(w["complete"] for w in hole_set["ways"])
     nxt = None
     if ranked:
@@ -212,24 +251,47 @@ def readiness(hole_set, ledger=None, since=0):
                               "opened": len(e["opens"]),
                               "by": (e["confirmed_by"] or {}).get("name") or e["proposed_by"].get("name"),
                               "when": e["when"]})
-    return {"counts": counts, "questions": qrows, "next": nxt, "ready": ready, "trail": trail,
-            "limits": list(LIMITS)}
+    out = {"counts": counts, "questions": qrows, "next": nxt, "ready": ready, "trail": trail,
+           "limits": list(LIMITS)}
+    if standings is not None:
+        out["due"] = _due(holes, names, standings)
+    return out
+
+
+def _due(holes, names, standings):
+    """The holes that carry an until, soonest first: those in dates, then those in dates and times, each in order of
+    until and then in the order of the set."""
+    rows = []
+    for i, h in enumerate(holes):
+        w = (times.time_of(h) or {}).get("wanted")
+        if w is None or w["until"] is None:
+            continue
+        kind, value, _ = times._parse(w["until"])
+        rows.append(((0 if kind == times.DATE else 1, value, i),
+                     {"hole": names[h["key"]], "to": h["for_whom"], "until": w["until"],
+                      "at close": w["at_close"], "stands": standings[h["key"]]}))
+    return [r for _, r in sorted(rows, key=lambda x: x[0])]
 
 
 def _holes(n):
     return "1 hole" if n == 1 else "%d holes" % n
 
 
-def readiness_text(hole_set, ledger=None, since=0):
-    r = readiness(hole_set, ledger, since)
+def readiness_text(hole_set, ledger=None, since=0, at=None, on=None):
+    r = readiness(hole_set, ledger, since, at, on)
     c = r["counts"]
     lines = ["Readiness: %s." % ("ready" if r["ready"] else "not ready"), "",
              "Holes by kind: %s." % "; ".join("%s %d" % (k, n) for k, n in c["by kind"].items()),
              "Holes by party: %s." % "; ".join("the %s %d" % (k, n) for k, n in c["by party"].items()),
-             "Limit notices: %d. Not mapped: %d." % (c["limit notices"], c["not mapped"]), ""]
+             "Limit notices: %d. Not mapped: %d." % (c["limit notices"], c["not mapped"])]
+    if "in time" in c:
+        lines.append("Holes in time: %s." % "; ".join("%s %d" % (k, n) for k, n in c["in time"].items()))
+    lines.append("")
     for row in r["questions"]:
         lines.append("%s: %s" % (row["stands"][0].upper() + row["stands"][1:], row["question"]))
-        for h in row["holes"]:
+        for i, h in enumerate(row["holes"]):
+            if "in time" in row and row["in time"][i] != "wanted":
+                h = "%s (%s)" % (h, row["in time"][i])
             lines.append(words.stop("   Blocked by %s" % h))
         for x in row["limits"]:
             lines.append("   Limit reached: %s" % x)
@@ -237,6 +299,11 @@ def readiness_text(hole_set, ledger=None, since=0):
         n = r["next"]
         lines += ["", "%s: %s, from the %s. %s" % ("First in the ranking" if n["limited"] else "Next filling",
                                                    n["hole"], n["to"], n["said"])]
+    if r.get("due"):
+        lines += ["", "Due, soonest first:"]
+        for d in r["due"]:
+            lines.append("- %s, from the %s, by %s (%s; at the close it %s)." % (
+                d["hole"], d["to"], d["until"], d["stands"], d["at close"]))
     if r["trail"]:
         lines.append("")
     for t in r["trail"]:

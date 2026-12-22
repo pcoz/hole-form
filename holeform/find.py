@@ -1040,7 +1040,7 @@ def _row(f, question, value, o):
 
 
 def _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, method, of=None, engine=None,
-              internal=(), settle="answered"):
+              internal=(), settle="answered", time=None):
     holes, ways_ = [], []
     keys = {}
     for f in decl:
@@ -1057,6 +1057,8 @@ def _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, metho
                "needed_by": f.needed_by if f.needed_by is not None else {"not worked out": NO_STATEMENTS},
                "each_value": rows, "may_be_unknown": True, "standing_wanted": f.standing_wanted,
                "shown_by": shown}
+        if time and f.name in time:
+            raw["time"] = form._copy(time[f.name])
         h = form.finish(raw, internal)
         holes.append(h)
         keys[f.place] = h["key"]
@@ -1182,7 +1184,7 @@ def _facts_of(q, assign):
 
 
 def facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None,
-          unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered"):
+          unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None):
     """A finished hole set of what is missing for the question, found by calling decide (specification 9.2).
 
     decide: the decision function, or for several questions a mapping from question to function.
@@ -1198,19 +1200,26 @@ def facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="s
     piece, version, owner, case, engine: the fields of the holes and the set (specification 9.2).
     settle: "answered" (the default), under which an answer the function gives settles the question, or "stable",
     under which an answer settles it only when no further facts can change it (specification 14).
+    time: {fact name: the field time of its missing fact} (specification 1.10). The time given for a fact is put on
+    that fact's missing fact, where it has one, and on no other hole.
     """
+    if time is not None:
+        names = [f.get("name") for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else []
+        if not isinstance(time, dict) or any(n not in names for n in time):
+            raise FindError("The time is given as a mapping from the name of a declared fact to the field time of its "
+                            "missing fact.")
     return _facts_set(decide, facts, question, known, limit, method, settled, unsettled, piece, version, owner,
-                      case, engine, settle=settle)
+                      case, engine, settle=settle, time=time)
 
 
 def _facts_set(decide, facts, question, known, limit, method, settled, unsettled, piece, version, owner, case,
-               engine, of=None, internal=(), settle="answered"):
+               engine, of=None, internal=(), settle="answered", time=None):
     decl, known, questions, functions, calls, results = _run(decide, facts, question, known, limit, method,
                                                              settled, unsettled, settle=settle)
     piece_ref = _piece(piece, version, decl, functions)
     case_ref = _case(case, known)
     return _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, method, of=of, engine=engine,
-                     internal=internal, settle=settle)
+                     internal=internal, settle=settle, time=time)
 
 
 def ways(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None,

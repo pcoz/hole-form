@@ -1,7 +1,8 @@
 """Copyright (c) 2026 Edward Chalk <edward.chalk@sapientronic.ai>. MIT licence; see LICENSE.
 
 The fixed sentences (specification 5.3). Each hole gets one paragraph for each of the three addressees, made from
-the templates held here and the phrases that come from the engine.
+the templates held here and the phrases that come from the engine. A choice gets a fourth paragraph, for the decider.
+A hole that carries time gains the sentences of its time (specification 1.10).
 
 Three rules hold for every sentence made here.
 1. A hole is put in the addressee's own terms: the statements of theirs it touches, what it bears on for them, and
@@ -15,6 +16,7 @@ Three rules hold for every sentence made here.
 import re
 
 ADDRESSEES = ("owner", "holder of the case", "developer")
+PARTIES = ADDRESSEES + ("decider",)
 NOTHING = "This asks nothing of you."
 LONG = 5          # more rows than this for one question are said in groups (specification 18)
 LONG_LIST = 12    # more values than this are counted when a fact's values are named
@@ -462,16 +464,132 @@ def _clash(h):
     return out
 
 
+# --- a choice -------------------------------------------------------------------------------------------------
+
+def _rows_said(rows, lead, none, nwo_lead):
+    if nwo(rows):
+        return stop("%s is not worked out: %s" % (nwo_lead, rows["not worked out"]))
+    if not rows:
+        return none
+    return " ".join("%s the answer to %s is %s (%s)." % (lead, q(r["question"]), q(r["outcome"]), r["holds"])
+                    for r in rows)
+
+
+def _course(i, o):
+    parts = ["The %s course is %s: %s" % (ordinal(i), q(o["option"]), stop(q(o["text"])))]
+    parts.append(_rows_said(o["leads_to"], "Taking it,", "Taking it settles none of the questions.",
+                            "What taking it would settle"))
+    if o["bears_on"]:
+        parts.append("What is also held about it: %s." % "; ".join("%s, %s" % (b["what"], q(b["value"]))
+                                                                  for b in o["bears_on"]))
+    return " ".join(parts)
+
+
+def _allowed(h, lead):
+    refs = h["allowed_by"]
+    if nwo(refs):
+        return stop("Which statements leave the courses open is not worked out: %s" % refs["not worked out"])
+    if not refs:
+        return ""
+    return stop("%s %s" % (lead, join([statement(r) for r in refs])))
+
+
+def _choice(h):
+    matter = h["matter"]
+    names = join([q(o["option"]) for o in h["between"]], "or")
+    decider = para(
+        "Which course is to be taken for %s: %s?" % (q(matter), names),
+        "The piece allows each of these courses and does not say which is to be taken",
+        _allowed(h, "They are left open by"),
+        *[_course(i, o) for i, o in enumerate(h["between"], 1)],
+        case_words(h), needed_for(h["blocks"]),
+        "The piece records %s as the one who has the say" % h["decider"] if h["decider"] else "",
+        "A choice you make yourself is used without a further confirmation",
+        "A choice proposed by anyone else waits for your confirmation")
+    short = "the one who has the say in this case has been asked which course is to be taken for %s: %s" % (
+        q(matter), names)
+    owner = para(NOTHING, short, _allowed(h, "The courses are left open by your"),
+                 "A rule that always makes this choice would be written in the piece as a statement")
+    return {"owner": owner, "holder of the case": para(NOTHING, short), "developer": para(NOTHING, short),
+            "decider": decider}
+
+
+# --- time -----------------------------------------------------------------------------------------------------
+
+def _on(instant):
+    """An instant with its preposition: on a date, at a date and time."""
+    return ("on %s" if len(instant) == 10 else "at %s") % instant
+
+
+def _wanted(w):
+    f, u = w["from"], w["until"]
+    if f is not None and u is not None:
+        return "An answer is wanted from %s until %s, both included." % (f, u)
+    if u is not None:
+        return "An answer is wanted by %s." % u
+    return "An answer is wanted from %s on." % f
+
+
+def _close(w):
+    if w["until"] is None:
+        return ""
+    if w["at_close"] == "stays wanted":
+        return "If none has come by %s, the hole stays open and is late." % w["until"]
+    return " ".join(["If none has come by %s, the hole lapses and is no longer to be filled." % w["until"],
+                     _rows_said(w["if_unfilled"], "Then", "The lapse settles none of the questions.",
+                                "What the lapse settles")])
+
+
+def _true_of(t):
+    form_ = next(iter(t))
+    v = t[form_]
+    if form_ == "at":
+        return "The answer is to be true %s. Please say with it the time it is true of." % _on(v)
+    day = len(v["from"]) == 10
+    if form_ == "within":
+        return ("The answer is to be true %s from %s until %s. Please say with it the %s it is true of." % (
+            "on some day" if day else "at some moment", v["from"], v["until"], "day" if day else "moment"))
+    return ("The answer is to be true %s from %s until %s. Please say with it the span it is true throughout." % (
+        "on every day" if day else "at every moment", v["from"], v["until"]))
+
+
+def _time_said(h, own):
+    t = h["time"]
+    out = []
+    if t["wanted"] is not None:
+        out.append(_wanted(t["wanted"]))
+        if own:
+            out.append(_close(t["wanted"]))
+    if own and t["true_of"] is not None:
+        out.append(_true_of(t["true_of"]))
+    if own and t["good_for"] is not None:
+        g = t["good_for"]
+        if t["true_of"] is None:
+            out.append("Please say with the answer the time it is true of.")
+        out.append("An answer stays good for %s from the time it is true of. After that the hole opens again." %
+                   amount(g["amount"], g["unit"]))
+    return " ".join(x for x in out if x)
+
+
 def said_of(hole):
     """The sentences of a hole by addressee. Reads only the fields that phrases come from; never key or position."""
     kind = hole["kind"]
     if kind == "missing fact":
-        return _fact(hole)
-    if kind == "missing computation":
-        return _computation(hole)
-    if kind == "missing rule":
-        return _rule(hole)
-    return _clash(hole)
+        out = _fact(hole)
+    elif kind == "missing computation":
+        out = _computation(hole)
+    elif kind == "missing rule":
+        out = _rule(hole)
+    elif kind == "choice":
+        out = _choice(hole)
+    else:
+        out = _clash(hole)
+    if isinstance(hole.get("time"), dict):
+        for who in list(out):
+            extra = _time_said(hole, who == hole["for_whom"])
+            if extra:
+                out[who] = "%s %s" % (out[who], extra)
+    return out
 
 
 def short_name(hole):
@@ -481,6 +599,8 @@ def short_name(hole):
         return "%s: %s" % (kind, q(hole["thing"]))
     if kind == "missing rule":
         return "%s: %s" % ("missing rule (a choice between readings)" if hole["choice"] else kind, q(hole["target"]))
+    if kind == "choice":
+        return "choice: %s" % q(hole["matter"])
     return "clash: %s" % join([member(m) for m in hole["members"]])
 
 

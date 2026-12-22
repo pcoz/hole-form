@@ -20,6 +20,9 @@ The use cases fall into three groups.
 | Filling gaps safely | A brief for a developer | missing computation, `harness.run` |
 | | A language model that drafts answers | `fill.Desk`, `harness.run` |
 | | Each gap sent to the person who can fill it | `hole["said"]`, `for_whom` |
+| | A choice left to the person who has the say | choice, `fill.Desk` |
+| | A deadline, and what follows if nobody answers | `time.wanted`, `times.standing`, `record.Ledger.lapse` |
+| | An answer that goes stale | `time.good_for`, `record.Ledger.expire` |
 | Managing a set of rules | An intake form, an API schema and agent tools generated from the rules | `views.interface` |
 | | A measure of readiness before going live | `views.readiness` |
 | | A record for audit | `record.Ledger` |
@@ -167,6 +170,24 @@ The use cases in this group concern what happens once a gap is known: who is ask
 
 **Use.** Each hole names who can fill it: the holder of the case for a missing fact, the developer for a missing calculation and the owner of the rules for a missing rule or a conflict between rules. `hole["said"]` holds a sentence written for each of them. The holder is told what each possible answer would decide. The developer is given the contract and the test cases. The owner is asked what the rule should be or which of two readings is meant.
 
+### A choice left to the person who has the say
+
+**Situation.** The rules allow more than one course in a case, such as sending an order by road or by air, and leave the choice to someone. Systems usually pick one silently, or stop with nothing said about who should decide.
+
+**Use.** The engine reports a choice. It names the courses, what each would settle, anything it holds about each such as a cost, the statements that leave them open and the person who has the say. A choice made by that person is used at once, and a choice proposed by anyone else, a model or a program among them, waits for that person's confirmation. The library states the choice and records it. It does not weigh one course against another.
+
+### A deadline, and what follows if nobody answers
+
+**Situation.** A fact or a decision is wanted by a date, and the rules say what happens if it does not come: an offer lapses, a default applies, or the matter is simply late.
+
+**Use.** The hole carries the span in which a filling is wanted and says whether, at its close, the hole stays wanted or lapses, with what a lapse settles. `views.readiness` given the present date lists what is due, soonest first, and which holes are late or lapsed. A proposal after a lapse is refused, and `record.Ledger.lapse` records the lapse once. The present date is always given by the host.
+
+### An answer that goes stale
+
+**Situation.** Some answers are good for a time only, such as a credit check valid for 30 days or a licence held on a given day.
+
+**Use.** The hole says which time the fact is to be true of and how long an answer stays good. Each value says the time it is true of, and the ledger records until when it is good. `record.Ledger.expire` closes the answers that have gone stale and returns the holes to reopen, as a withdrawal does.
+
 ## Managing a set of rules
 
 The use cases in this group concern a set of rules as a whole: what a host has to collect for it, how near it is to being usable and what record it leaves.
@@ -214,6 +235,7 @@ The use cases in this group concern a set of rules as a whole: what a host has t
 - **Each boundary costs calls.** A search makes the starting amounts plus at most one call for each halving that the range and step imply, for each boundary found. Under the finder these searches are made again in each state visited.
 - **A comparison of two versions tries only their boundary cases.** Two versions that differ only away from both versions' boundaries are not told apart.
 - **The method `"proofs"` gives way to the method `"size"`** when a function's answer changes back after being settled.
+- **Time is worked out at the moment the host gives.** The library does not read the clock. A date and a date with a time are not compared with each other, so a ledger that holds both is expired once in each notation.
 - **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and an unclosed gap. A named person has to confirm that a rule says what its owner meant.
 
 Copyright © 2026 Edward Chalk (edward.chalk@sapientronic.ai). Released under the MIT licence; see [LICENSE](../LICENSE).
