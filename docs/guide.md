@@ -238,7 +238,7 @@ A choice is reported where more than one course is open in a case, the rules all
 }
 ```
 
-A choice is addressed to the decider. It has four paragraphs in `said`, and every other kind keeps three. It sorts after a missing rule and before a missing computation, because making it can remove the need for what only the other courses wanted. A choice between courses differs from the `choice` of a missing rule, which asks the owner which of two written readings is meant for every case. A rule that always makes the choice belongs in the piece as a statement, and an engine that holds one reports no hole.
+A choice is addressed to the decider. It has four paragraphs in `said`, and every other kind keeps three. It sorts after a missing rule and before a missing computation, because making it can remove the need for what only the other courses wanted. A choice between courses differs from the `choice` of a missing rule, which asks the owner which of two written readings is meant for every case. A rule that always makes the choice belongs in the piece as a statement, and an engine that holds one reports no hole. [Making a choice](#making-a-choice) shows how one is proposed and confirmed.
 
 ## Time in a hole
 
@@ -329,6 +329,107 @@ In force: []
 
 The library records what a lapse settles and passes it on. The engine decides what follows. Passing a hole to another party when its span closes, and the capacity of the people asked, are not part of the format.
 
+### The day an answer is true of
+
+`true_of` asks about a time in one of three ways: at a moment, within a span, or throughout one. The answer says with it which time it is true of, and an answer about another time is not taken. Use it where the fact may have changed since, such as who held the keys on the last day. *Limitation:* the library checks the time that the answer states. It cannot check that the statement is right.
+
+**Question:** Three facts are asked about February, each in its own way. Which answers are taken?
+
+```python
+from holeform import fill, find, record
+
+SPAN = {"from": "2027-02-01", "until": "2027-02-28"}
+ASKED = {"the keys were handed back": {"at": "2027-02-28"}, "the meter was read": {"within": SPAN},
+         "the flat was let": {"throughout": SPAN}}
+
+
+def settle(facts):
+    values = [facts.get(name) for name in ASKED]
+    return "no" if "not so" in values else "yes" if values == ["so"] * 3 else None
+
+
+class Engine:
+    def check_value(self, hole, value):
+        return {"closes": True, "clash": None}
+
+    def describe(self):
+        return {"name": "lettings", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+holes = find.facts(settle, [{"name": name, "takes": "so or not so"} for name in ASKED], "Is February settled?",
+                   piece="lettings", case="flat 9",
+                   time={name: {"wanted": None, "true_of": t, "good_for": None} for name, t in ASKED.items()})
+desk = fill.Desk(Engine(), record.Ledger(), isolate=False)
+for hole, times_given in zip(holes["holes"], (({"at": "2027-03-01"}, {"at": "2027-02-28"}),
+                                              ({"at": "2027-03-01"}, {"at": "2027-02-14"}),
+                                              ({"from": "2027-02-10", "until": "2027-02-28"}, SPAN))):
+    for given in times_given:
+        life = desk.offer({"form": "proposal/1", "for": hole["key"], "returns": "value", "cost": None,
+                           "content": dict({"value": "so", "source": "the inventory"}, **given),
+                           "by": {"role": "holder of the case", "what": "source", "name": "the inventory",
+                                  "version": None}}, hole, [hole["key"]], "2027-03-02T09:00:00Z", on="2027-03-02")
+        print("%s: %s" % (hole["thing"], life.reason or life.state))
+```
+
+It prints:
+
+```
+the keys were handed back: the value is true of 2027-03-01, and the hole asks for 2027-02-28
+the keys were handed back: accepted
+the meter was read: the value is true of 2027-03-01, outside the span from 2027-02-01 until 2027-02-28
+the meter was read: accepted
+the flat was let: the value is true from 2027-02-10 until 2027-02-28, which does not cover the span from 2027-02-01 until 2027-02-28
+the flat was let: accepted
+```
+
+**Answer:** The keys are asked about on the last day only. The meter may be read on any day of the month, which the answer names. The letting must cover every day, so an answer from 10 February is not enough.
+
+### What is due, late and lapsed
+
+With the present day given, `views.readiness` says where each hole stands and lists in `due` the holes with an end date, soonest first. Give `on` for holes in dates and `at` for holes in dates and times. Use it for a daily list of what to chase. *Limitation:* it lists what has an end date. A hole with none is in the rest of the report only.
+
+**Question:** An order waits for a licence, for picking and for a discount code. What has to be chased on 4 March?
+
+```python
+from holeform import find, views
+
+SPANS = {"the licence is held": ("2027-03-01", "2027-03-10", "stays wanted"),
+         "the goods are picked": (None, "2027-03-03", "stays wanted"),
+         "the discount code is given": (None, "2027-03-02", "lapses")}
+
+
+def send(facts):
+    values = [facts.get(name) for name in SPANS]
+    return "no" if "not so" in values else "yes" if values == ["so"] * 3 else None
+
+
+time = {name: {"wanted": {"from": start, "until": until, "at_close": close,
+                          "if_unfilled": [] if close == "lapses" else None}, "true_of": None, "good_for": None}
+        for name, (start, until, close) in SPANS.items()}
+holes = find.facts(send, [{"name": name, "takes": "so or not so"} for name in SPANS], "May the order be sent?",
+                   piece="dispatch", case="order 1042", time=time)
+for day in ("2027-02-28", "2027-03-04"):
+    report = views.readiness(holes, on=day)
+    print(day, report["counts"]["in time"])
+    for row in report["due"]:
+        print("  by %s, %s: %s" % (row["until"], row["stands"], row["hole"].split(": ")[1]))
+```
+
+It prints:
+
+```
+2027-02-28 {'not yet wanted': 1, 'late': 0, 'lapsed': 0}
+  by 2027-03-02, wanted: "the discount code is given"
+  by 2027-03-03, wanted: "the goods are picked"
+  by 2027-03-10, not yet wanted: "the licence is held"
+2027-03-04 {'not yet wanted': 0, 'late': 1, 'lapsed': 1}
+  by 2027-03-02, lapsed: "the discount code is given"
+  by 2027-03-03, late: "the goods are picked"
+  by 2027-03-10, wanted: "the licence is held"
+```
+
+**Answer:** The picking, which is late, and the licence, which is wanted by the 10th. The discount code has lapsed and is no longer asked for. On 28 February nothing was late, and the licence was not yet wanted.
+
 ### Time on a found hole
 
 `find.facts` takes an argument `time`, a mapping from the name of a declared fact to the field `time` of its hole. The finder puts it on the missing fact of that name and on no other. This is of use where a decision function already exists and the date by which one of its facts is wanted is known to the host. *Limitation:* the finder does not work the time out, and a time given for a fact that turns out not to matter appears nowhere, because that fact has no hole.
@@ -394,7 +495,7 @@ Refused: The instants 2027-03-05 and 2027-03-05T17:00:00+02:00 are in two notati
 
 ### Reading an instant
 
-`times.parse(instant)` gives three things: the notation (`"date"` or `"date-time"`), a whole number that orders the instants of that notation, and its parts: the year, month and day, with the time and the offset where there is one. This is of use for sorting a list of instants or for refusing a wrong date on entry. *Limitation:* the numbers of the two notations are not on one scale, so a list that holds both is sorted within each notation.
+`times.parse(instant)` gives three things: the notation (`"date"` or `"date-time"`), a whole number that orders the instants of that notation, and its parts: the year, month and day, with the time and the offset where there is one. This is of use for sorting a list of instants or for refusing a wrong date on entry. *Limitation:* the numbers of the two notations are not on one scale, so a list that holds both is sorted within each notation. Where only the notation is wanted, `times.check(instant)` gives it or refuses the instant, and `times.notation(instant)` gives it or `None`.
 
 **Question:** Which of three dates typed by hand are real, and in what order do they fall?
 
@@ -476,6 +577,53 @@ To the developer: This asks nothing of you. The holder of the case has been aske
 ```
 
 **Answer:** It is not settled, and the check-out report would settle it. Meanwhile the agent holds the deposit, on bare fact: no statement of the agency's rules says who holds it while the report is missing. That tells the owner of the rules that the agency has been following a rule nobody wrote. An engine may also report it to the owner as a missing rule.
+
+### The five shapes
+
+A field says one of five things: a stated rule, a general rule, bare fact, that nothing held says what stands, or that it was not worked out. Under a rule, `in_fact` says apart from the rule whether the case shows it kept, and `instead` says what the case shows in its place. `bears_on` carries a cost or a harm. Use the last two shapes to tell an engine that looked and found nothing from one that could not look. *Limitation:* `bears_on` is passed on and never weighed.
+
+**Question:** What does the owner of the rules read for each of the five?
+
+```python
+from holeform import form, words
+
+
+def field(**given):
+    return dict({"what_stands": None, "kept_by": None, "ground": None, "stated_in": [], "in_fact": "not known",
+                 "instead": None, "bears_on": []}, **given)
+
+
+def rule(number, text):
+    return [{"what": "statement", "piece": "deposits", "number": number, "text": text}]
+
+
+HELD = "the agent holds the deposit"
+fields = [
+    field(what_stands=HELD, ground="stated rule", in_fact="so",
+          stated_in=rule(3, "Until the report comes, the agent holds the deposit.")),
+    field(what_stands=HELD, ground="general rule", in_fact="not so", instead="the landlord holds it",
+          stated_in=rule(5, "While anything about a deposit is open, the agent holds it.")),
+    field(what_stands=HELD, ground="bare fact", in_fact="so",
+          bears_on=[{"what": "interest", "value": "none is earned"}]),
+    field(),
+    {"not worked out": "the account cannot be read"},
+]
+for meanwhile in fields:
+    assert form.meanwhile_faults(meanwhile, ["deposits"]) == []
+    print("-", words.meanwhile_said(meanwhile, True, pieces=["deposits"]))
+```
+
+It prints:
+
+```
+- While this is open, the agent holds the deposit. It is to stand by statement 3 of deposits: "Until the report comes, the agent holds the deposit." The case shows that it does stand so. No date is set, so it stands for as long as this is open.
+- While this is open, this is to stand: the agent holds the deposit. No statement speaks of this by name. It is to stand by statement 5 of deposits, which covers it as one of a kind: "While anything about a deposit is open, the agent holds it." The case shows otherwise: the landlord holds it. No date is set, so this is to stand for as long as the matter is open, and the case shows that it does not.
+- While this is open, the agent holds the deposit. No statement of deposits says that it is to stand. It stands on bare fact. Held about it: interest: none is earned. No date is set, so it stands for as long as this is open.
+- Nothing held says what stands while this is open: no statement of deposits speaks of it, and the case does not say.
+- What stands while this is open is not worked out: the account cannot be read.
+```
+
+**Answer:** The first names the rule and says it is kept. The second says what is to stand and that the case shows otherwise. The third says that no statement speaks of it, with what else is held about it. The last two say that nothing is held, and that nothing was worked out.
 
 ### Checking the field outside a hole
 
@@ -741,6 +889,113 @@ The following always need confirmation by a named person:
 Facts are confirmed by the holder of the case and functions by a developer. A repair to a fact or a report is confirmed by the holder of the case. A choice between courses is confirmed by the decider. Everything else is confirmed by the owner. A confirmation with no name, or from the wrong person, is refused.
 
 When the engine accepts a proposal, it is saying that the proposal closes the hole and conflicts with nothing else it holds. Whether the proposal is what the owner intended is a separate matter, which is why confirmation is required. Every acceptance message carries a reminder of this.
+
+### Making a choice
+
+A choice between courses is proposed as the name of a listed course. A course that is not listed is recorded as "cannot tell", whoever offers it. The decider's own choice, made as a named person, is used at once. A choice from a program, a model or anybody else waits for the decider's confirmation. Use it where a program may suggest and a person must decide. *Limitation:* the library states the choice and records it. It does not weigh one course against another.
+
+**Question:** A program offers two courses for a boiler, and the landlord offers one. Which is in force?
+
+```python
+from holeform import fill, form, record
+
+QUESTION = "What happens to the boiler?"
+hole = form.finish({
+    "form": "hole/1", "kind": "choice", "about": ["the boiler"],
+    "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "decider", "owner": None, "position": [1], "matter": "the boiler",
+    "between": [{"option": "repair", "text": "It is repaired.", "leads_to": [], "bears_on": []},
+                {"option": "replace", "text": "It is replaced.", "leads_to": [], "bears_on": []}],
+    "allowed_by": [], "decider": "Dana Levi",
+})
+
+
+class Engine:
+    def check_statement(self, hole, statement):
+        return {"closes": True, "clashes": [], "why": "the rules allow it"}
+
+    def describe(self):
+        return {"name": "repairs", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+ledger = record.Ledger()
+desk = fill.Desk(Engine(), ledger, isolate=False)
+PROGRAM = {"role": "proposer", "what": "model", "name": "a program", "version": "1"}
+DANA = {"role": "decider", "what": "person", "name": "Dana Levi", "version": None}
+for by, option in ((PROGRAM, "sell the flat"), (PROGRAM, "repair"), (DANA, "replace")):
+    life = desk.offer({"form": "proposal/1", "for": hole["key"], "returns": "choice",
+                       "content": {"option": option, "why": None}, "by": by, "cost": None},
+                      hole, [hole["key"]], "2027-03-01T09:00:00Z")
+    print("%s, %s: %s, in force: %s" % (by["name"], option, ledger.entries[-1]["entry"], life.in_force))
+```
+
+It prints:
+
+```
+a program, sell the flat: cannot tell, in force: False
+a program, repair: accepted, in force: False
+Dana Levi, replace: accepted, in force: True
+```
+
+**Answer:** Only the landlord's. The first was not a listed course. The second was accepted and waits until the landlord confirms it by name, with `life.confirm(...)`.
+
+### A choice that nobody makes
+
+A choice can carry a date like any other hole. With `"lapses"`, the hole says beforehand what follows if nobody chooses. A proposal after the date is refused. `Ledger.lapse` records the lapse once and gives its line in the ledger. Use it where a rule sets a default. *Limitation:* the library records the lapse. The engine applies what follows.
+
+**Question:** The landlord chooses a day late. What happens?
+
+```python
+from holeform import fill, form, record
+
+QUESTION = "What happens to the boiler?"
+hole = form.finish({
+    "form": "hole/1", "kind": "choice", "about": ["the boiler"],
+    "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "decider", "owner": None, "position": [1], "matter": "the boiler",
+    "between": [{"option": "repair", "text": "It is repaired.", "leads_to": [], "bears_on": []},
+                {"option": "replace", "text": "It is replaced.", "leads_to": [], "bears_on": []}],
+    "allowed_by": [], "decider": "Dana Levi",
+    "time": {"wanted": {"from": None, "until": "2027-03-05", "at_close": "lapses",
+                        "if_unfilled": [{"question": QUESTION, "outcome": "repair", "holds": "by statement 5"}]},
+             "true_of": None, "good_for": None},
+})
+
+
+class Engine:
+    def check_statement(self, hole, statement):
+        return {"closes": True, "clashes": [], "why": "the rules allow it"}
+
+    def describe(self):
+        return {"name": "repairs", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+ledger = record.Ledger()
+life = fill.Desk(Engine(), ledger, isolate=False).offer(
+    {"form": "proposal/1", "for": hole["key"], "returns": "choice", "content": {"option": "replace", "why": None},
+     "by": {"role": "decider", "what": "person", "name": "Dana Levi", "version": None}, "cost": None},
+    hole, [hole["key"]], "2027-03-06T09:00:00Z", on="2027-03-06")
+print("Offered on 6 March:", life.state + ",", life.reason)
+for attempt in (1, 2):
+    print("Line of the lapse, call %d:" % attempt, ledger.lapse(hole, "2027-03-06", when="2027-03-06T10:00:00Z"))
+row = hole["time"]["wanted"]["if_unfilled"][0]
+print("What follows:", row["outcome"] + ",", row["holds"])
+```
+
+It prints:
+
+```
+Offered on 6 March: refused, the hole lapsed when its span closed at 2027-03-05
+Line of the lapse, call 1: 3
+Line of the lapse, call 2: None
+What follows: repair, by statement 5
+```
+
+**Answer:** The choice is refused, because the hole lapsed on 5 March. The lapse is written once, on line 3, and a second call writes nothing. The rules' own course follows: a repair.
 
 ## Testing a proposed function
 
@@ -1486,6 +1741,8 @@ The folder `examples/` holds six short programs that show the library at work on
 
 The subfolder [`examples/qa/`](../examples/qa/README.md) holds a longer example with a guide of its own. It is called Checking Decision Code. It runs seven checks on a small program that makes a decision, confirms each result by calling that program directly and shows how the results are written up. The method serves for your own code and for code that other people maintain.
 
+Four more subfolders each hold a program and a page that explains it: time in a hole, a choice between courses, what stands meanwhile, and one deposit that uses all three. The [index](../examples/README.md) lists every example.
+
 The first program is an intake interview driven by missing facts. A decision function decides whether a landlord may keep part of a tenancy deposit. The interview asks the holder of the case for the fact that the readiness ranking puts first, takes the answer from a script in place of a person and asks again until the question is settled.
 
 `examples/intake.py` prints:
@@ -1639,7 +1896,7 @@ A release manifest lists every file of `holeform/` with the sha256 of its bytes.
 A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.8 a pin reads:
 
 ```
-{"release": "hole-form-1.8", "release_sha256": "71b24bd8824c44573c4f4502a3e5b6cea660fd1054891816c1900eab6e0d64f7", "home": "../hole-form"}
+{"release": "hole-form-1.8", "release_sha256": "83e789310125929845f439d08302e4f9a936fa045a477dba083811b52d93b31e", "home": "../hole-form"}
 ```
 
 The field `home` may be left out. A relative `home` is read from the folder that contains the pin file.

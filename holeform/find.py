@@ -1207,6 +1207,19 @@ def facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="s
     that fact's missing fact, where it has one, and on no other hole.
     meanwhile: {fact name: the field meanwhile of its missing fact} (specification 1.11), put on the hole as time is.
     What stands is never worked out here: a decision function does not say.
+
+    A date on the hole of one fact, and what stands while it is not known:
+
+    >>> wanted = {"from": None, "until": "2027-03-05", "at_close": "stays wanted", "if_unfilled": None}
+    >>> stands = {"what_stands": "the parcel stays here", "kept_by": None, "ground": "bare fact", "stated_in": [],
+    ...           "in_fact": "so", "instead": None, "bears_on": []}
+    >>> holes = facts(lambda f: {"so": "yes", "not so": "no"}.get(f.get("it is paid")),
+    ...               [{"name": "it is paid", "takes": "so or not so"}], "Is it sent?", piece="dispatch",
+    ...               time={"it is paid": {"wanted": wanted, "true_of": None, "good_for": None}},
+    ...               meanwhile={"it is paid": stands})
+    >>> hole = holes["holes"][0]
+    >>> hole["time"]["wanted"]["until"], hole["meanwhile"]["what_stands"]
+    ('2027-03-05', 'the parcel stays here')
     """
     names = [f.get("name") for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else []
     for field, given in (("time", time), ("meanwhile", meanwhile)):

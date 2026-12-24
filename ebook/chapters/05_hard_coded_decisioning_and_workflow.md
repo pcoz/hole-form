@@ -99,15 +99,41 @@ The argument should not be taken further than it goes. Six things remain to be w
 1. **The rule still has to say what it needs.** A decision function has to accept facts that are absent and return "cannot tell" when it cannot decide. That is a discipline in writing rules, and it replaces the scattered guards with one honest statement.
 2. **The facts still have to be declared.** The library works from a declaration of each fact and the values it can take. Declaring them is work, and the results reach only as far as the declaration does.
 3. **Some structure exists for other reasons.** A step that the law requires in a certain order, a payment that cannot be undone, a deadline, a compensation when something fails: none of these is about missing knowledge, and each still has to be designed. A hole can state part of this, the span in which a filling is wanted and what a lapse settles, and the library records a lapse and an answer that has gone stale. What follows from them is still decided by the engine and the host.
-
-A drawn process also says, without anyone noticing, what holds while a case waits. The case sits at a step, and the step is called "funds held, awaiting evidence". Take the drawing away and that has to be said somewhere else, so a hole can carry **what stands meanwhile**: the agent holds the deposit, the pump keeps running, the goods stay on the shelf. It also carries the ground, and there are three. A rule may speak of this very matter. A general rule may cover it as one of a kind. Or it may stand on **bare fact**: that is how things lie, and nobody has said that they should.
-
-The third is worth the most to the owner of the rules. An agency whose agent has kept every deposit while a report was missing has been following a rule for years. Nobody wrote it, nobody confirmed it, and nobody can be asked why. Once the hole says "on bare fact", the manager can write that rule down, write a different one, or decide that a third party should hold the money.
 4. **Escalation is process policy.** A hole says who should supply a fact. If that party has not answered after thirty days, whether to remind them, ask someone else, refer the case or close it is a decision about the process.
 5. **Requirements still need tests of their own.** Tests derived from a function record what the function does. If a discount was meant for customers over 65 and the code says 55, the derived tests will faithfully surround 55. Whether the implementation does what it should is established by tests written independently of it.
 6. **Working things out costs calls.** A derived path is found by calling the decision function many times. For a decision with few facts that is cheap. For a function with many facts the search may stop at its limit, and it says so.
 
 The library is therefore not a workflow engine. It supplies what a workflow engine, a form or an agent needs in order to **stop being told the path in advance**.
+
+## What holds while a case waits
+
+A drawn process also says, without anyone noticing, what holds while a case waits. The case sits at a step, and the step is called "funds held, awaiting evidence". Take the drawing away and that has to be said somewhere else, so a hole can carry **what stands meanwhile**: the agent holds the deposit, the pump keeps running, the goods stay on the shelf. It also carries the ground, and there are three. A rule may speak of this very matter. A general rule may cover it as one of a kind. Or it may stand on **bare fact**: that is how things lie, and nobody has said that they should.
+
+The third is worth the most to the owner of the rules. An agency whose agent has kept every deposit while a report was missing has been following a rule for years. Nobody wrote it, nobody confirmed it, and nobody can be asked why. Once the hole says "on bare fact", the manager can write that rule down, write a different one, or decide that a third party should hold the money.
+
+**Question:** While the check-out report is missing, who has the deposit, and who said so?
+
+```python
+from holeform import find, words
+
+FACT = "the check-out report shows damage"
+meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
+             "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Can a deduction be made?", piece="deposits",
+                   case="flat 9", meanwhile={FACT: meanwhile})
+print(words.meanwhile_said(holes["holes"][0]["meanwhile"], True, pieces=["deposits"]))
+```
+
+It prints:
+
+```
+While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+```
+
+**Answer:** The agent has it, and nobody said so. The owner of the rules now knows that a rule was followed and never written.
+
+*Limitation:* the library carries what stands and the ground it is given. It does not find either, and it passes no judgement on them.
 
 ## Scale of the effect
 

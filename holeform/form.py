@@ -747,6 +747,13 @@ def meanwhile_faults(meanwhile, pieces):
 
     For an engine that reports what stands meanwhile outside a hole. pieces is the list of the names of the pieces a
     statement may be of; on a hole they are the pieces of its field in.
+
+    >>> field = {"what_stands": "the agent holds the deposit", "kept_by": None, "ground": "stated rule",
+    ...          "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+    >>> meanwhile_faults(field, ["deposits"])
+    ['The field meanwhile gives the ground "stated rule" and names nothing it rests on.']
+    >>> meanwhile_faults(dict(field, ground="bare fact"), ["deposits"])
+    []
     """
     c = _Check("meanwhile", ())
     _json_faults(meanwhile, "meanwhile", c.faults)

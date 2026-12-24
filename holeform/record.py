@@ -250,7 +250,25 @@ class Ledger:
 
     # -- time ---------------------------------------------------------------------------------------------------
     def good_until(self, filling):
-        """The last instant at which the filling is good, or None where it has none."""
+        """The last instant at which the filling is good, or None where it has none.
+
+        >>> ledger = Ledger()
+        >>> who = {"role": "holder of the case", "name": "the bureau"}
+        >>> hole = {"key": "sha256:1", "kind": "missing fact", "in": []}
+        >>> n = ledger.append("proposed", hole, "2027-03-03T09:00:00Z", content={}, proposed_by=who)
+        >>> _ = ledger.append("accepted", hole, "2027-03-03T09:00:00Z", filling=n, closes=["sha256:1"],
+        ...                   accepted_by={"confirmation": "not required"},
+        ...                   time={"standing": "wanted", "true_of": {"at": "2027-03-03"}, "good_until": "2027-04-02"})
+        >>> ledger.good_until(n)
+        '2027-04-02'
+
+        It goes stale after that day, and its hole is to be reopened:
+
+        >>> ledger.expire("2027-04-02", when="2027-04-02T09:00:00Z")
+        []
+        >>> ledger.expire("2027-04-03", when="2027-04-03T09:00:00Z")
+        ['sha256:1']
+        """
         acc = self._accepted(filling)
         return ((acc or {}).get("time") or {}).get("good_until")
 
@@ -260,7 +278,7 @@ class Ledger:
 
         at is compared with fillings whose good_until is in its notation; a ledger with fillings in dates and in dates
         and times is expired once with a date and once with a date and time. when is the time of the entries, UTC to
-        the second; without it at must be a date and time, and is written in UTC."""
+        the second; without it at must be a date and time, and is written in UTC. good_until() has an example."""
         kind = times.check(at)
         when = self._when(at, when)
         out = []
@@ -282,7 +300,26 @@ class Ledger:
     def lapse(self, hole, at, when=None):
         """Append a lapsed entry for a hole whose span closed at at with "lapses" and no filling in force, once only.
         Returns the entry's line number, or None where nothing was written: the hole has not lapsed at at, a filling
-        is in force for it, or its lapse is already recorded. when is as for expire()."""
+        is in force for it, or its lapse is already recorded. when is as for expire().
+
+        >>> from holeform import find
+        >>> wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses", "if_unfilled": []}
+        >>> hole = find.facts(lambda f: {"so": "yes", "not so": "no"}.get(f.get("it is paid")),
+        ...                   [{"name": "it is paid", "takes": "so or not so"}], "Is it sent?", piece="dispatch",
+        ...                   time={"it is paid": {"wanted": wanted, "true_of": None, "good_for": None}})["holes"][0]
+        >>> ledger = Ledger()
+        >>> [ledger.lapse(hole, day, when="2027-03-06T09:00:00Z") for day in ("2027-03-05", "2027-03-06", "2027-03-06")]
+        [None, 1, None]
+
+        The entry keeps a copy of what stood, where the hole said it:
+
+        >>> hole["meanwhile"] = {"what_stands": "the parcel stays here", "kept_by": None, "ground": "bare fact",
+        ...                      "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+        >>> ledger = Ledger()
+        >>> _ = ledger.lapse(hole, "2027-03-06", when="2027-03-06T09:00:00Z")
+        >>> ledger.entries[0]["meanwhile"]["what_stands"]
+        'the parcel stays here'
+        """
         if times.standing(hole, at) != "lapsed":
             return None
         key = hole["key"]

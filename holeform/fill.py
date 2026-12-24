@@ -7,6 +7,25 @@ proposal to the engine, applies the gates, and writes the record. It reads three
 and content. It copies the filler (by) and the cost into the record as the proposer's own statements, and lists
 every other field as ignored. A proposal outside the contract is recorded as "cannot tell" with its reason. The
 engine receives no value from it, and it closes no hole.
+
+A choice between two courses. A program may only point to a listed one, and what it offers waits for the decider. The
+decider's own choice needs no confirmation:
+
+>>> hole = form.finish({
+...     "form": "hole/1", "kind": "choice", "about": ["the boiler"], "case": None,
+...     "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+...     "blocks": [{"question": "What is done?", "stands": "open"}], "for_whom": "decider", "owner": None,
+...     "position": [1], "matter": "the boiler", "allowed_by": [], "decider": "Dana Levi",
+...     "between": [{"option": o, "text": o, "leads_to": [], "bears_on": []} for o in ("repair", "replace")]})
+>>> program = {"role": "proposer", "what": "model", "name": "a program", "version": "1"}
+>>> proposal = {"form": "proposal/1", "for": hole["key"], "returns": "choice", "by": program, "cost": None,
+...             "content": {"option": "sell the flat", "why": None}}
+>>> read_proposal(proposal, hole, [hole["key"]])["cannot_tell"]
+'the option is not one of the listed courses'
+>>> needs_confirmation(hole, "choice", program)
+True
+>>> needs_confirmation(hole, "choice", {"role": "decider", "what": "person", "name": "Dana Levi", "version": None})
+False
 """
 from . import LIMITS, form, harness, times, words
 
@@ -379,7 +398,29 @@ class Desk:
         """Carry one proposal (a dict, or a callable given what is offered) through the gates; returns its Life.
 
         For a hole that carries time the present moment is when for a hole in dates and times, and on, a calendar
-        date, for a hole in dates (specification 2.4). A hole in dates offered without on raises times.TimeError."""
+        date, for a hole in dates (specification 2.4). A hole in dates offered without on raises times.TimeError.
+
+        >>> from holeform import find
+        >>> wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses", "if_unfilled": []}
+        >>> hole = find.facts(lambda f: {"so": "yes", "not so": "no"}.get(f.get("it is paid")),
+        ...                   [{"name": "it is paid", "takes": "so or not so"}], "Is it sent?", piece="dispatch",
+        ...                   time={"it is paid": {"wanted": wanted, "true_of": None, "good_for": None}})["holes"][0]
+        >>> class Engine:
+        ...     def describe(self):
+        ...         return {"name": "dispatch", "version": "1", "internal_patterns": [], "statement_form": "words"}
+        ...     def check_value(self, hole, value):
+        ...         return {"closes": True, "clash": None}
+        >>> from holeform import record
+        >>> bank = {"role": "holder of the case", "what": "source", "name": "the bank", "version": None}
+        >>> paid = {"form": "proposal/1", "for": hole["key"], "returns": "value", "by": bank, "cost": None,
+        ...         "content": {"value": "so", "source": "the bank"}}
+        >>> desk = Desk(Engine(), record.Ledger(), isolate=False)
+        >>> for day in ("2027-03-05", "2027-03-06"):
+        ...     life = desk.offer(paid, hole, [hole["key"]], day + "T09:00:00Z", on=day)
+        ...     print(life.state, life.reason)
+        accepted None
+        refused the hole lapsed when its span closed at 2027-03-05
+        """
         form.check(hole, self.internal)
         timed = times.time_of(hole) is not None
         if timed:

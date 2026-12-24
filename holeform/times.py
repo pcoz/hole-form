@@ -7,6 +7,15 @@ date-times as moments, and the two notations are never compared with each other.
 standing(hole, at) says where a hole stands in time at a present moment, good_until(hole, true_of) says until when a
 filling stays good, and later(instant, amount, unit) counts forward. The package does not read the clock. Every
 function here that depends on the present moment takes it from the caller.
+
+A fact wanted by a date, with an answer that stays good for 30 days:
+
+>>> hole = {"time": {"wanted": {"from": None, "until": "2027-03-05", "at_close": "lapses", "if_unfilled": []},
+...                  "true_of": None, "good_for": {"amount": "30", "unit": "day"}}}
+>>> standing(hole, "2027-03-05"), standing(hole, "2027-03-06")
+('wanted', 'lapsed')
+>>> good_until(hole, "2027-03-03")
+'2027-04-02'
 """
 import datetime
 import re
@@ -31,7 +40,11 @@ class TimeError(ValueError):
 
 
 def notation(instant):
-    """The notation of an instant, "date" or "date-time", or None where it is not one."""
+    """The notation of an instant, "date" or "date-time", or None where it is not one.
+
+    >>> notation("2027-03-05"), notation("2027-03-05T17:00:00Z"), notation("5 March")
+    ('date', 'date-time', None)
+    """
     try:
         return parse(instant)[0]
     except TimeError:
@@ -39,7 +52,15 @@ def notation(instant):
 
 
 def parse(instant):
-    """(notation, a whole number that orders instants of the notation, the parts). Refuses what is no real instant."""
+    """(notation, a whole number that orders instants of the notation, the parts). Refuses what is no real instant.
+
+    >>> parse("2027-03-05")[2]
+    (2027, 3, 5)
+    >>> parse("2027-02-30")
+    Traceback (most recent call last):
+    ...
+    holeform.times.TimeError: The instant 2027-02-30 is not a real date.
+    """
     if not isinstance(instant, str):
         raise TimeError("An instant is a string, and %r is not." % (instant,))
     m = _DATE.match(instant)
@@ -73,12 +94,22 @@ def parse(instant):
 
 
 def check(instant):
-    """The instant's notation; raises TimeError where the instant is not a real date or time."""
+    """The instant's notation; raises TimeError where the instant is not a real date or time.
+
+    >>> check("2027-03-05T17:00:00+02:00")
+    'date-time'
+    """
     return parse(instant)[0]
 
 
 def compare(a, b):
-    """-1, 0 or 1 as instant a is before, at or after instant b. The two must be in one notation."""
+    """-1, 0 or 1 as instant a is before, at or after instant b. The two must be in one notation.
+
+    An answer at 15:30 in London comes after a close at 17:00 in Jerusalem:
+
+    >>> compare("2027-03-05T15:30:00Z", "2027-03-05T17:00:00+02:00")
+    1
+    """
     na, va, _ = parse(a)
     nb, vb, _ = parse(b)
     if na != nb:
@@ -117,6 +148,9 @@ def later(instant, amount, unit):
     A month later is the same day of the following month, or that month's last day where it has no such day. A year
     later is the same day and month, with 29 February going to 28 February in a year that has none. A date counts in
     days, weeks, months and years; a date-time also in hours, minutes and seconds.
+
+    >>> later("2027-01-31", "1", "month"), later("2027-03-05T23:30:00Z", "45", "minute")
+    ('2027-02-28', '2027-03-06T00:15:00Z')
     """
     kind, _, parts = parse(instant)
     n = _whole(amount)
@@ -149,7 +183,18 @@ def time_of(hole):
 
 
 def instants_of(time):
-    """Every instant a hole's time names, in the order wanted (from, until), then true_of."""
+    """Every instant a hole's time names, in the order wanted (from, until), then true_of.
+
+    An answer may be asked for at a moment, within a span or throughout one:
+
+    >>> february = {"from": "2027-02-01", "until": "2027-02-28"}
+    >>> instants_of({"wanted": None, "true_of": {"at": "2027-02-28"}, "good_for": None})
+    ['2027-02-28']
+    >>> instants_of({"wanted": None, "true_of": {"within": february}, "good_for": None})
+    ['2027-02-01', '2027-02-28']
+    >>> instants_of({"wanted": None, "true_of": {"throughout": february}, "good_for": None})
+    ['2027-02-01', '2027-02-28']
+    """
     out = []
     if not isinstance(time, dict):
         return out
@@ -178,7 +223,13 @@ def notation_of(hole):
 def standing(hole, at):
     """Where the hole stands in time at the moment at: "not yet wanted" (before from), "wanted", "late" (after until,
     where the hole stays wanted) or "lapsed" (after until, where it lapses). A hole with no span is "wanted". at is
-    in the hole's notation."""
+    in the hole's notation.
+
+    >>> late = {"time": {"wanted": {"from": "2027-03-01", "until": "2027-03-05", "at_close": "stays wanted",
+    ...                             "if_unfilled": None}, "true_of": None, "good_for": None}}
+    >>> [standing(late, day) for day in ("2027-02-28", "2027-03-01", "2027-03-06")]
+    ['not yet wanted', 'wanted', 'late']
+    """
     kind = check(at)
     t = time_of(hole)
     w = t.get("wanted") if t else None
@@ -197,7 +248,12 @@ def standing(hole, at):
 
 def good_until(hole, true_of):
     """The last instant at which a filling true of the given instant is good, or None where the hole has no
-    good_for."""
+    good_for.
+
+    >>> hole = {"time": {"wanted": None, "true_of": None, "good_for": {"amount": "1", "unit": "month"}}}
+    >>> good_until(hole, "2027-01-31")
+    '2027-02-28'
+    """
     t = time_of(hole)
     g = t.get("good_for") if t else None
     if not isinstance(g, dict):

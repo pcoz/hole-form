@@ -67,6 +67,75 @@ A hole can be left where several systems can see it, and each system decides for
 
 So a hole finds its answer in either direction. It can be **sent** to the party it names, or it can be **claimed** by a party that believes it can furnish what is asked.
 
+### A hole addressed to one person
+
+Sometimes the rules do not lack anything. They allow two courses and leave the choice to somebody, and the hole is then addressed to that person alone. Programs may suggest, but only by pointing to a course that the hole lists, and a suggestion waits for the person's word. *Limitation:* the library states the choice and records it. It does not weigh one course against another.
+
+**Question:** A program offers two courses for a boiler, and the landlord offers one. What becomes of each?
+
+```python
+from holeform import fill, form
+
+hole = form.finish({
+    "form": "hole/1", "kind": "choice", "about": ["the boiler"],
+    "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": "What happens to the boiler?", "stands": "open"}],
+    "for_whom": "decider", "owner": None, "position": [1], "matter": "the boiler",
+    "between": [{"option": "repair", "text": "It is repaired.", "leads_to": [], "bears_on": []},
+                {"option": "replace", "text": "It is replaced.", "leads_to": [], "bears_on": []}],
+    "allowed_by": [], "decider": "Dana Levi",
+})
+PROGRAM = {"role": "proposer", "what": "model", "name": "a program", "version": "1"}
+DANA = {"role": "decider", "what": "person", "name": "Dana Levi", "version": None}
+for by, option in ((PROGRAM, "sell the flat"), (PROGRAM, "repair"), (DANA, "replace")):
+    read = fill.read_proposal({"form": "proposal/1", "for": hole["key"], "returns": "choice", "by": by,
+                               "content": {"option": option, "why": None}, "cost": None}, hole, [hole["key"]])
+    print("%s, %s: %s" % (by["name"], option, read["cannot_tell"] or (
+        "waits for Dana Levi" if fill.needs_confirmation(hole, "choice", by) else "needs nobody else")))
+```
+
+It prints:
+
+```
+a program, sell the flat: the option is not one of the listed courses
+a program, repair: waits for Dana Levi
+Dana Levi, replace: needs nobody else
+```
+
+**Answer:** A course that is not listed is not taken. A listed one from a program waits for the landlord. The landlord's own choice needs nobody else.
+
+### A hole with a date
+
+A hole that waits in a queue may matter only until a certain day. It can say so itself, and then whoever picks it up knows whether it is still wanted. *Limitation:* the library does not read the clock. You pass the present day in.
+
+**Question:** A quote for cover lapses if no medical report comes by 5 March. Is the report still wanted on the 6th, and how long is one good for?
+
+```python
+from holeform import find, times
+
+FACT = "the medical report is clear"
+wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses",
+          "if_unfilled": [{"question": "Is cover given?", "outcome": "no", "holds": "by the offer's terms"}]}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Is cover given?", piece="cover", case="offer 12",
+                   time={FACT: {"wanted": wanted, "true_of": None, "good_for": {"amount": "30", "unit": "day"}}})
+hole = holes["holes"][0]
+print("On 5 March:", times.standing(hole, "2027-03-05"))
+print("On 6 March:", times.standing(hole, "2027-03-06"))
+print("A report of 3 March is good until", times.good_until(hole, "2027-03-03"))
+```
+
+It prints:
+
+```
+On 5 March: wanted
+On 6 March: lapsed
+A report of 3 March is good until 2027-04-02
+```
+
+**Answer:** No. On 6 March the hole has lapsed, and the rules' answer for a lapse applies. A report true of 3 March would have been good until 2 April.
+
 ## Validation, consistency, authority and truth
 
 An answer that is offered for a hole is checked before it is used. It matters a great deal what that check establishes, because an architecture in which any party may offer an answer is only as sound as the acceptance of answers.

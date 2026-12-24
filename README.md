@@ -14,6 +14,119 @@ In conventional software, interfaces are defined through which systems communica
 | **An architect** weighing the idea | The book, [Holes as Values](https://github.com/pcoz/hole-form/blob/main/ebook/index.md) | The [Specification](https://github.com/pcoz/hole-form/blob/main/docs/specification.md) |
 | **An analyst** asking what it is good for | The [Use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md) | The programs in `examples/` |
 
+## New in 1.7 and 1.8
+
+A hole can now say three more things. Each is optional, and a hole without them is as it was.
+
+### By when an answer is wanted (1.7)
+
+A hole can carry a date. When it passes, the hole is late and still wanted, or it lapses. An answer can be good for a time only. This serves an offer that runs out, or a licence that has to be held on the day. *Limitation:* the library does not read the clock. You pass the present day in.
+
+**Question:** A quote for cover lapses if no medical report comes by 5 March. Is the report still wanted on the 6th, and how long is one good for?
+
+```python
+from holeform import find, times
+
+FACT = "the medical report is clear"
+wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses",
+          "if_unfilled": [{"question": "Is cover given?", "outcome": "no", "holds": "by the offer's terms"}]}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Is cover given?", piece="cover", case="offer 12",
+                   time={FACT: {"wanted": wanted, "true_of": None, "good_for": {"amount": "30", "unit": "day"}}})
+hole = holes["holes"][0]
+print("On 5 March:", times.standing(hole, "2027-03-05"))
+print("On 6 March:", times.standing(hole, "2027-03-06"))
+print("A report of 3 March is good until", times.good_until(hole, "2027-03-03"))
+```
+
+It prints:
+
+```
+On 5 March: wanted
+On 6 March: lapsed
+A report of 3 March is good until 2027-04-02
+```
+
+**Answer:** No. On 6 March the hole has lapsed, and the rules' answer for a lapse applies. A report true of 3 March would have been good until 2 April.
+
+### Who has to choose (1.7)
+
+Sometimes the rules allow two courses and leave the choice to somebody. The hole names the courses and the person who has the say. A program may only point to a listed course. *Limitation:* the library states the choice and records it. It does not weigh one course against another.
+
+**Question:** A program offers two courses for a boiler, and the landlord offers one. What becomes of each?
+
+```python
+from holeform import fill, form
+
+hole = form.finish({
+    "form": "hole/1", "kind": "choice", "about": ["the boiler"],
+    "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": "What happens to the boiler?", "stands": "open"}],
+    "for_whom": "decider", "owner": None, "position": [1], "matter": "the boiler",
+    "between": [{"option": "repair", "text": "It is repaired.", "leads_to": [], "bears_on": []},
+                {"option": "replace", "text": "It is replaced.", "leads_to": [], "bears_on": []}],
+    "allowed_by": [], "decider": "Dana Levi",
+})
+PROGRAM = {"role": "proposer", "what": "model", "name": "a program", "version": "1"}
+DANA = {"role": "decider", "what": "person", "name": "Dana Levi", "version": None}
+for by, option in ((PROGRAM, "sell the flat"), (PROGRAM, "repair"), (DANA, "replace")):
+    read = fill.read_proposal({"form": "proposal/1", "for": hole["key"], "returns": "choice", "by": by,
+                               "content": {"option": option, "why": None}, "cost": None}, hole, [hole["key"]])
+    print("%s, %s: %s" % (by["name"], option, read["cannot_tell"] or (
+        "waits for Dana Levi" if fill.needs_confirmation(hole, "choice", by) else "needs nobody else")))
+```
+
+It prints:
+
+```
+a program, sell the flat: the option is not one of the listed courses
+a program, repair: waits for Dana Levi
+Dana Levi, replace: needs nobody else
+```
+
+**Answer:** A course that is not listed is not taken. A listed one from a program waits for the landlord. The landlord's own choice needs nobody else.
+
+### What stands meanwhile (1.8)
+
+While a matter is open, somebody holds the money or the goods. A hole can say what stands, who keeps it so, and on what ground: a rule that speaks of this matter, a general rule, or bare fact, which means that no rule looked at says it should be so. *Limitation:* the library carries what stands and the ground it is given. It does not find either, and it passes no judgement on them.
+
+**Question:** While the check-out report is missing, who has the deposit, and who said so?
+
+```python
+from holeform import find, words
+
+FACT = "the check-out report shows damage"
+meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
+             "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Can a deduction be made?", piece="deposits",
+                   case="flat 9", meanwhile={FACT: meanwhile})
+print(words.meanwhile_said(holes["holes"][0]["meanwhile"], True, pieces=["deposits"]))
+```
+
+It prints:
+
+```
+While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+```
+
+**Answer:** The agent has it, and nobody said so. The owner of the rules now knows that a rule was followed and never written.
+
+[`examples/`](https://github.com/pcoz/hole-form/blob/main/examples/README.md) has a program for each and one that uses all three on a single deposit. The guide shows every part with its output:
+
+| To do this | Use | Shown in the guide |
+|---|---|---|
+| Ask about a moment, some day of a span, or the whole of it | `true_of` with `at`, `within` or `throughout` | [The day an answer is true of](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#the-day-an-answer-is-true-of) |
+| Offer an answer on a given day | `Desk.offer(on=)` | [The day an answer is true of](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#the-day-an-answer-is-true-of) |
+| List what is due, late or lapsed | `views.readiness(on=)` | [What is due, late and lapsed](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#what-is-due-late-and-lapsed) |
+| Close answers that have gone stale | `Ledger.expire`, `Ledger.good_until` | [Time in a hole](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#time-in-a-hole) |
+| Record that nobody answered in time | `Ledger.lapse` | [A choice that nobody makes](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#a-choice-that-nobody-makes) |
+| Work with dates from elsewhere | `times.compare`, `times.parse`, `times.later` | [Comparing two instants](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#comparing-two-instants) |
+| Tell a stated rule from a general rule, bare fact, nothing held and not worked out | `ground` | [The five shapes](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#the-five-shapes) |
+| Check what stands before you report it | `form.meanwhile_faults` | [Checking the field outside a hole](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#checking-the-field-outside-a-hole) |
+| See what stood when a matter was settled | the ledger's copy of what stood | [What stood, in the ledger](https://github.com/pcoz/hole-form/blob/main/docs/guide.md#what-stood-in-the-ledger) |
+
 ## Installation
 
 ```
@@ -285,7 +398,7 @@ Six more apply to particular parts of the library.
 | **[Specification](https://github.com/pcoz/hole-form/blob/main/docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
 | **[Use cases](https://github.com/pcoz/hole-form/blob/main/docs/use-cases.md)** | The situations in which the library is used, and what a trial on outside code showed |
 
-The folder `examples/` holds short programs that run as they stand. The guide shows what each prints. The subfolder [`examples/qa/`](https://github.com/pcoz/hole-form/blob/main/examples/qa/README.md) shows how to check a program that makes a decision, whether it is your own or one that other people maintain, and how to write up the results.
+The folder [`examples/`](https://github.com/pcoz/hole-form/blob/main/examples/README.md) holds short programs that run as they stand, with an index that says what each one shows. The subfolder [`examples/qa/`](https://github.com/pcoz/hole-form/blob/main/examples/qa/README.md) shows how to check a program that makes a decision, whether it is your own or one that other people maintain, and how to write up the results.
 
 ## Tests
 

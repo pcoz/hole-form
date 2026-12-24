@@ -177,11 +177,85 @@ The use cases in this group concern what happens once a gap is known: who is ask
 
 **Use.** The engine reports a choice. It names the courses, what each would settle, anything it holds about each such as a cost, the statements that leave them open and the person who has the say. A choice made by that person is used at once, and a choice proposed by anyone else, a model or a program among them, waits for that person's confirmation. The library states the choice and records it. It does not weigh one course against another.
 
+**Question:** A program offers two courses for a boiler, and the landlord offers one. Which is in force?
+
+```python
+from holeform import fill, form, record
+
+QUESTION = "What happens to the boiler?"
+hole = form.finish({
+    "form": "hole/1", "kind": "choice", "about": ["the boiler"],
+    "in": [{"piece": "repairs", "version": "1", "fingerprint": form.fingerprint("repairs 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "decider", "owner": None, "position": [1], "matter": "the boiler",
+    "between": [{"option": "repair", "text": "It is repaired.", "leads_to": [], "bears_on": []},
+                {"option": "replace", "text": "It is replaced.", "leads_to": [], "bears_on": []}],
+    "allowed_by": [], "decider": "Dana Levi",
+})
+
+
+class Engine:
+    def check_statement(self, hole, statement):
+        return {"closes": True, "clashes": [], "why": "the rules allow it"}
+
+    def describe(self):
+        return {"name": "repairs", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+ledger = record.Ledger()
+desk = fill.Desk(Engine(), ledger, isolate=False)
+PROGRAM = {"role": "proposer", "what": "model", "name": "a program", "version": "1"}
+DANA = {"role": "decider", "what": "person", "name": "Dana Levi", "version": None}
+for by, option in ((PROGRAM, "sell the flat"), (PROGRAM, "repair"), (DANA, "replace")):
+    life = desk.offer({"form": "proposal/1", "for": hole["key"], "returns": "choice",
+                       "content": {"option": option, "why": None}, "by": by, "cost": None},
+                      hole, [hole["key"]], "2027-03-01T09:00:00Z")
+    print("%s, %s: %s, in force: %s" % (by["name"], option, ledger.entries[-1]["entry"], life.in_force))
+```
+
+It prints:
+
+```
+a program, sell the flat: cannot tell, in force: False
+a program, repair: accepted, in force: False
+Dana Levi, replace: accepted, in force: True
+```
+
+**Answer:** Only the landlord's. The first was not a listed course. The second was accepted and waits until the landlord confirms it by name, with `life.confirm(...)`.
+
 ### A deadline, and what follows if nobody answers
 
 **Situation.** A fact or a decision is wanted by a date, and the rules say what happens if it does not come: an offer lapses, a default applies, or the matter is simply late.
 
 **Use.** The hole carries the span in which a filling is wanted and says whether, at its close, the hole stays wanted or lapses, with what a lapse settles. `views.readiness` given the present date lists what is due, soonest first, and which holes are late or lapsed. A proposal after a lapse is refused, and `record.Ledger.lapse` records the lapse once. The present date is always given by the host.
+
+**Question:** A quote for cover lapses if no medical report comes by 5 March. Is the report still wanted on the 6th, and how long is one good for?
+
+```python
+from holeform import find, times
+
+FACT = "the medical report is clear"
+wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses",
+          "if_unfilled": [{"question": "Is cover given?", "outcome": "no", "holds": "by the offer's terms"}]}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Is cover given?", piece="cover", case="offer 12",
+                   time={FACT: {"wanted": wanted, "true_of": None, "good_for": {"amount": "30", "unit": "day"}}})
+hole = holes["holes"][0]
+print("On 5 March:", times.standing(hole, "2027-03-05"))
+print("On 6 March:", times.standing(hole, "2027-03-06"))
+print("A report of 3 March is good until", times.good_until(hole, "2027-03-03"))
+```
+
+It prints:
+
+```
+On 5 March: wanted
+On 6 March: lapsed
+A report of 3 March is good until 2027-04-02
+```
+
+**Answer:** No. On 6 March the hole has lapsed, and the rules' answer for a lapse applies. A report true of 3 March would have been good until 2 April.
 
 ### An answer that goes stale
 
@@ -189,11 +263,78 @@ The use cases in this group concern what happens once a gap is known: who is ask
 
 **Use.** The hole says which time the fact is to be true of and how long an answer stays good. Each value says the time it is true of, and the ledger records until when it is good. `record.Ledger.expire` closes the answers that have gone stale and returns the holes to reopen, as a withdrawal does.
 
+**Question:** A credit check of 3 March is good for 30 days. When does the loan have to ask for a new one?
+
+```python
+from holeform import fill, find, record
+
+FACT = "the credit check is clear"
+hole = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                  [{"name": FACT, "takes": "so or not so"}], "May the loan be paid out?", piece="loans",
+                  case="loan 77", time={FACT: {"wanted": {"from": None, "until": "2027-03-05", "at_close": "lapses",
+                                                          "if_unfilled": []},
+                                               "true_of": None,
+                                               "good_for": {"amount": "30", "unit": "day"}}})["holes"][0]
+
+
+class Engine:
+    def check_value(self, hole, value):
+        return {"closes": True, "clash": None}
+
+    def describe(self):
+        return {"name": "loans", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+ledger = record.Ledger()
+life = fill.Desk(Engine(), ledger, isolate=False).offer(
+    {"form": "proposal/1", "for": hole["key"], "returns": "value", "cost": None,
+     "content": {"value": "so", "source": "the bureau", "at": "2027-03-03"},
+     "by": {"role": "holder of the case", "what": "source", "name": "the bureau", "version": None}},
+    hole, [hole["key"]], "2027-03-03T09:00:00Z", on="2027-03-03")
+print("Good until", ledger.good_until(life.filling))
+for day in ("2027-04-02", "2027-04-03"):
+    print("Holes to reopen on %s: %d" % (day, len(ledger.expire(day, when=day + "T09:00:00Z"))))
+print("A lapse is recorded:", record.Ledger().lapse(hole, "2027-03-06", when="2027-03-06T09:00:00Z") == 1)
+```
+
+It prints:
+
+```
+Good until 2027-04-02
+Holes to reopen on 2027-04-02: 0
+Holes to reopen on 2027-04-03: 1
+A lapse is recorded: True
+```
+
+**Answer:** On 3 April. The check is still good on the 2nd, and expiring the ledger the day after gives back the hole to ask again.
+
 ### What holds while a matter is open
 
 **Situation.** A matter is "not settled", and meanwhile somebody has the money, the pump is running or the licence is being honoured. Often no rule says so, and nobody notices that a rule is being followed.
 
 **Use.** The hole carries `meanwhile`: what stands, who keeps it so, on which of three grounds (a stated rule, a general rule or bare fact), and whether the case shows it. The person asked and the owner of the rules read it in the hole's sentences. `views.readiness` counts the grounds and lists first what departs from its rule. A meanwhile on bare fact shows the owner a rule that was never written. `record.Ledger` keeps what stood when the matter was settled or lapsed. The library does not work out what stands and does not judge it.
+
+**Question:** While the check-out report is missing, who has the deposit, and who said so?
+
+```python
+from holeform import find, words
+
+FACT = "the check-out report shows damage"
+meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
+             "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+holes = find.facts(lambda facts: {"so": "yes", "not so": "no"}.get(facts.get(FACT)),
+                   [{"name": FACT, "takes": "so or not so"}], "Can a deduction be made?", piece="deposits",
+                   case="flat 9", meanwhile={FACT: meanwhile})
+print(words.meanwhile_said(holes["holes"][0]["meanwhile"], True, pieces=["deposits"]))
+```
+
+It prints:
+
+```
+While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+```
+
+**Answer:** The agent has it, and nobody said so. The owner of the rules now knows that a rule was followed and never written.
 
 ## Managing a set of rules
 

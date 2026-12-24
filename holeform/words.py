@@ -611,6 +611,29 @@ def meanwhile_said(meanwhile, own, time=None, pieces=()):
     ground, whether the case shows it, what else is held about it and when it ends; false for any other addressee, who
     is told what stands and nothing else. time: the hole's field time, or None. pieces: the names of the pieces that
     were looked through, which the sentences on bare fact and on nothing held name.
+
+    >>> field = {"what_stands": "the agent holds the deposit", "kept_by": None, "ground": "bare fact",
+    ...          "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+    >>> meanwhile_said(field, False)
+    'While this is open, the agent holds the deposit.'
+    >>> meanwhile_said(field, True, pieces=["deposits"]).split(". ")[1:3]
+    ['No statement of deposits says that it is to stand', 'It stands on bare fact']
+
+    A general rule that the case shows broken, with what else is held about it:
+
+    >>> rule = {"what": "statement", "piece": "deposits", "number": 5, "text": "Whoever has the money keeps it."}
+    >>> broken = dict(field, ground="general rule", stated_in=[rule], in_fact="not so", instead="the landlord has it",
+    ...               bears_on=[{"what": "interest", "value": "none is earned"}])
+    >>> meanwhile_said(broken, True).split(" The case shows otherwise: ")[1]
+    'the landlord has it. Held about it: interest: none is earned. No date is set, so this is to stand for as long as \
+the matter is open, and the case shows that it does not.'
+
+    Nothing held says what stands, and a field that is not worked out:
+
+    >>> meanwhile_said(dict(field, what_stands=None, ground=None, in_fact="not known"), False)
+    'Nothing held says what stands while this is open.'
+    >>> meanwhile_said({"not worked out": "the account cannot be read"}, True)
+    'What stands while this is open is not worked out: the account cannot be read.'
     """
     m = meanwhile
     if nwo(m):

@@ -203,7 +203,22 @@ def readiness(hole_set, ledger=None, since=0, at=None, on=None):
     limitations. With the present moment given (at, a date and time; on, a date), each hole is named with where it
     stands in time, the counts gain the holes not yet wanted, late and lapsed, and the part due lists the holes with
     an until. Where a hole carries meanwhile, the counts gain the grounds, and the part meanwhile lists what stands
-    (specification 5.2)."""
+    (specification 5.2).
+
+    >>> stands = {"what_stands": "the parcel stays here", "kept_by": None, "ground": "bare fact", "stated_in": [],
+    ...           "in_fact": "so", "instead": None, "bears_on": []}
+    >>> from holeform import find
+    >>> wanted = {"from": None, "until": "2027-03-05", "at_close": "lapses", "if_unfilled": []}
+    >>> holes = find.facts(lambda f: {"so": "yes", "not so": "no"}.get(f.get("it is paid")),
+    ...                   [{"name": "it is paid", "takes": "so or not so"}], "Is it sent?", piece="dispatch",
+    ...                   time={"it is paid": {"wanted": wanted, "true_of": None, "good_for": None}},
+    ...                   meanwhile={"it is paid": stands})
+    >>> report = readiness(holes, on="2027-03-06")
+    >>> report["due"][0]["until"], report["due"][0]["stands"]
+    ('2027-03-05', 'lapsed')
+    >>> report["counts"]["meanwhile"]["bare fact"], report["meanwhile"][0]["what_stands"]
+    (1, 'the parcel stays here')
+    """
     form.check(hole_set)
     holes = hole_set["holes"]
     questions = form.questions_of(hole_set)

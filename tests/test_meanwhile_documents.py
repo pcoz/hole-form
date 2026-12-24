@@ -79,7 +79,7 @@ class OtherDocuments(unittest.TestCase):
         guide = (DOCS / "guide.md").read_text(encoding="utf-8")
         body = guide[guide.index("\n## What stands meanwhile\n"):guide.index("\n## Hole sets and limit notices\n")]
         parts = body.split("\n### ")[1:]
-        calls = ['"meanwhile": {', "form.meanwhile_faults(", "words.meanwhile_said(", "meanwhile={",
+        calls = ['"meanwhile": {', "words.meanwhile_said(", "form.meanwhile_faults(", "words.meanwhile_said(", "meanwhile={",
                  "views.readiness(", 'entry["meanwhile"]']
         self.assertEqual(len(calls), len(parts))
         for call, part in zip(calls, parts):

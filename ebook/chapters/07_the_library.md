@@ -40,7 +40,7 @@ It is as important to know what holes cannot report as what they can. Two limita
 1. **Holes depend on what was written and what was asked.** An engine can report a hole only for something its rules mention or a question touches. If a rule was never written about a subject that nobody raised, there is no hole for it.
 2. **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and a gap that has not been closed. They cannot tell whether a rule says what its owner meant, which is why a named person has to confirm it.
 
-Five more apply to particular parts of the library.
+Six more apply to particular parts of the library.
 
 - **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes whatever the policy says about age.
 - **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
@@ -64,6 +64,7 @@ The library is installed with `pip install hole-form`, and the [README](../../RE
 | Document | Contents |
 |---|---|
 | **[Guide](../../docs/guide.md)** | Each part of the library with an example that runs |
+| **[Examples](../../examples/README.md)** | Programs that run, among them one each for a date, a choice and what stands meanwhile, and one deposit that uses all three |
 | **[Specification](../../docs/specification.md)** | The format, field by field, and the behaviour of the package around it |
 | **[Use cases](../../docs/use-cases.md)** | The situations in which the library is used and what a trial on outside code showed |
 
