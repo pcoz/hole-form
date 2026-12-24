@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.8
+
+One addition to the format of a hole: what stands while it is open.
+
+- **What stands meanwhile** lets a hole say how things lie while a matter is not settled, who keeps them so, and on what ground: a stated rule, a general rule, or bare fact, which means that no statement says it should be so. It serves a deposit held while a report is missing, a pump that runs while its level cannot be read, or goods kept on the shelf until a licence is known. It also shows the owner of the rules a rule that was followed and never written. *Limitation:* the library carries what stands and the ground it is given. It does not find them, and it passes no judgement on them.
+
+In detail:
+
+- An optional field `meanwhile` on a hole of any kind, with `what_stands`, `kept_by`, `ground`, `rests_on`, `in_fact`, `instead` and `bears_on`, or not worked out with a reason. What is to stand is kept apart from whether the case shows it standing. There is a form for "nothing held", so that an engine that looked and found nothing can be told from one that does not look. The library never supplies a value of its own.
+- The field is outside a hole's identity, so no key changes when an engine starts to report it.
+- The hole's own addressee and the owner of the rules read what stands, its ground, whether the case shows it and when it ends. Any other addressee is told only what stands.
+- Two new functions for a program that reports what stands outside a hole: `form.meanwhile_faults` checks the field alone, and `words.meanwhile_said` gives its sentences.
+- `views.readiness` and `views.readiness_text` count the holes by ground and list what stands, with what departs from its rule first. The next filling is worked out as before. `find.facts` takes `meanwhile` for the missing fact of a named fact.
+- The accepted and the lapsed entry of the ledger keep a copy of what stood. Ledgers written by 1.7 read and can be added to, and their lines keep their bytes.
+- A new example, `examples/deposit_meanwhile.py`.
+- A hole, hole set, report or ledger entry without the field has the bytes, the key and the sentences it had, apart from the name of the release that a ledger entry and a result of the finder record.
+
 ## 1.7
 
 Two additions to the format of a hole: time, and a choice between courses.

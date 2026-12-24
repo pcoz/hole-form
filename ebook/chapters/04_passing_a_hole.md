@@ -97,7 +97,7 @@ Self-routing, the single key and the checking of every answer together allow **l
 1. **The answer may come from more than one place.** The engine does not have to know in advance which system will answer, and the answer does not have to return by the path on which the request left.
 2. **Several parties can be asked at once.** The same hole can be offered to a database, an agent and a person together, and each proposal is checked against it.
 3. **Sources can be added and removed.** A new source of facts has to be able to read a hole and propose an answer, and the host has to admit it. The engines that raise holes are not changed.
-4. **Nothing has to be running at the same time.** A hole is data. It can wait in a queue or a database until something is able to answer it.
+4. **Nothing has to be running at the same time.** A hole is data. It can wait in a queue or a database until something is able to answer it. While it waits it can say what stands in the meantime, so that whoever picks it up knows how things lie.
 
 The engine and the systems that supply answers are therefore joined by the format of a hole and by the host's list of accepted sources. Neither has to know the other's interface.
 

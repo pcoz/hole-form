@@ -28,10 +28,13 @@ found by the method "bound" (find.py).
 A hole may carry the span in which a filling is wanted, the time the fact asked for is true of and how long an answer
 stays good (times.py). A choice between courses in a case is a kind of hole of its own, addressed to the decider.
 
+A hole of any kind may say what stands while it is open, who keeps it so, and whether a stated rule, a general rule or
+bare fact is its ground.
+
 Standard library only.
 """
 
-RELEASE = "hole-form-1.7"
+RELEASE = "hole-form-1.8"
 
 # The two limitations, printed with every view and every acceptance (specification 0 and 5.4).
 LIMITS = (

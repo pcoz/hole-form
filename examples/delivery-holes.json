@@ -2,7 +2,7 @@
  "complete": true,
  "engine": {
   "name": "holeform.find",
-  "version": "hole-form-1.7"
+  "version": "hole-form-1.8"
  },
  "form": "hole-set/1",
  "holes": [

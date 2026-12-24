@@ -59,6 +59,7 @@ Each use of the format rests on particular parts of it.
 | Sending each hole to the person who can fill it | The `for_whom` field (1.1) and the sentences for each addressee (5.3) |
 | Asking the person who has the say to choose between courses | The choice (1.9) and its proposals (2.2 to 2.4) |
 | Saying by when a filling is wanted, and how long it stays good | The field `time` (1.10), proposals in time (2.4) and the ledger in time (4.4) |
+| Saying what stands while a hole is open, and on what ground | The field `meanwhile` (1.11), its sentences (5.3) and its listing in the readiness report (5.2) |
 | Keeping a full trail | The record of fillings (4) |
 | Finding the holes of a program that answers from facts | The finder (9), the wrapper (11) and the searches (8) |
 | Writing the cases a developer's function must pass | The threshold cases (10) |
@@ -114,6 +115,8 @@ Every hole carries the following fields.
 
 A hole may also carry the optional field `time` (1.10). A hole without it validates, and has the bytes, the key and the sentences it would have had before the field existed.
 
+A hole of any kind may carry the optional field `meanwhile` (1.11), which says what stands while the hole is open. The same holds of a hole without it.
+
 An engine supplies a hole without `key` and `said`. The function `form.finish(raw, internal)` validates the hole as the engine supplies it. It then puts the fields whose order the package sets into that order (1.8), writes the sentences of the checks and the repairs, and adds `key` and `said`. If the engine supplies its own `key` or `said`, `finish` discards them and computes them again. The function `form.validate(hole, internal)` checks a finished hole. It computes the key, the orders and the sentences again, and refuses a hole whose values differ.
 
 Some fields can hold `{"not worked out": reason}` in place of a value, for use when the engine could not work the value out. The reason is a non-empty string, and the object holds no other field. An empty list means that the engine did work the value out and there is nothing to list. The following fields are the only ones that may be not worked out.
@@ -126,6 +129,7 @@ Some fields can hold `{"not worked out": reason}` in place of a value, for use w
 | clash | `repairs`, and the `changes` of each repair |
 | choice | `allowed_by`, and the `leads_to` of each course |
 | any kind carrying `time` | `if_unfilled` of `time.wanted` |
+| any kind carrying `meanwhile` | the whole field |
 
 Every identity field, every structural field and every addressee field must be given.
 
@@ -261,8 +265,11 @@ A hole's `key` is `"sha256:"` followed by the sha256 of the canonical bytes of i
 | clash | `members`, each reduced to `what`, `piece`, `number` and `text`, with the reduced members sorted by their canonical bytes |
 | choice | `matter`, and the `option` names of `between`, sorted |
 | any kind carrying `time` | `time`, reduced to `wanted` without its `if_unfilled`, and `true_of`. A hole whose `time` gives neither (only `good_for`) has the identity of the same hole with no `time` |
+| any kind carrying `meanwhile` | none of the field. The hole has the identity of the same hole without it |
 
 `good_for` and `if_unfilled` are outside identity, as `standing_wanted` and `each_value` are. A missing fact wanted by one date and the same fact wanted with no date are two holes with two keys, because one may lapse while the other stays open. The fact as it was on one day and as it was on another are also two holes.
+
+`meanwhile` is outside identity too. A key names what is lacking, and what stands may change while the lack does not: a deposit is moved to another holder, and the report is still missing. The fingerprint of the whole hole, which a ledger entry records, does change.
 
 The questions a hole blocks are outside its identity. One missing fact that blocks five questions is one hole with five entries in `blocks`.
 
@@ -291,7 +298,7 @@ The lists inside a hole and a set are ordered as follows.
 | `members` of a clash | Members with a number first, then the piece's place in `in`, then statement number, then `what` in the order statement, particular, report, supposition, then text | The package |
 | `checks` | The order of the table in 3.2 | The package |
 | The ways of one question | By size, then by the order of their holes given above. The keys within a way follow the same order | The package |
-| `cases`, `inputs`, `thresholds`, `values` | The engine's order | The engine |
+| `cases`, `inputs`, `thresholds`, `values`, and the `rests_on` and `bears_on` of `meanwhile` | The engine's order | The engine |
 
 The same input produces the same bytes on every run and under every hash seed.
 
@@ -343,6 +350,44 @@ The module `holeform/times.py` holds the functions of time.
 | `parse(instant)` | The instant's notation, a whole number that orders the instants of that notation, and the instant's parts. What is no real date or time is refused |
 
 A fault of time raises `times.TimeError` with a sentence that names it.
+
+### 1.11 What stands meanwhile
+
+While a hole is open, something stands all the same. A deposit lies with somebody while the report that would settle it is missing. A pump runs on while its level cannot be read. The optional field `meanwhile` says what stands while the hole is open, who keeps it so, on what ground, and whether the case shows it standing. A hole of any kind may carry it, and the package treats it the same way for every kind. A hole without it validates, and has the bytes, the key and the sentences it would have had before the field existed.
+
+Where present, `meanwhile` is either `{"not worked out": reason}`, under the rules of 1.1 and 1.6, or an object with exactly these seven members.
+
+| Member | Type | Contents |
+|---|---|---|
+| `what_stands` | string or null | What stands while the hole is open, in the words of the piece or the case: "the agent holds the deposit". Null only where nothing held says what stands |
+| `kept_by` | string or null | Who keeps it so, where one is named |
+| `ground` | string or null | `"stated rule"`, `"general rule"` or `"bare fact"`. Null exactly where `what_stands` is null |
+| `rests_on` | list | What gives the ground. Each is `{"what": "statement" or "particular", "piece": string or null, "number": integer, string or null, "text": string}`, the reduced form of a clash's member (1.7). A statement is of a piece of the hole's `in`. A particular is an order given in the case. Each is named once. Empty for bare fact and where nothing is held, and not empty otherwise |
+| `in_fact` | string | Whether the case shows it standing: `"so"`, `"not so"` or `"not known"` |
+| `instead` | string or null | What the case shows standing in its place. Given only with `"not so"`, and may be null there |
+| `bears_on` | list | What else the engine holds about what stands, as `{"what": string, "value": string}`: its cost, its harm, how fast the harm grows. The package carries these and does not interpret them. The list may be empty |
+
+**The grounds.** Two questions decide the ground, each answered yes or no. Does anything held say that this is to stand? If not, the ground is **bare fact**. If so, does it speak of this unknown by name? If it does, the ground is a **stated rule**, and if it covers this unknown as one of a kind, the ground is a **general rule**. What the engine cannot place goes to the set's `not_mapped` (1.6).
+
+**The five shapes.** A well-formed field has one of these shapes, and any other is refused.
+
+| Shape | `what_stands` | `ground` | `rests_on` | `in_fact` |
+|---|---|---|---|---|
+| A stated rule | given | `"stated rule"` | statements or particulars | any of the three |
+| A general rule | given | `"general rule"` | statements only | any of the three |
+| Bare fact | given | `"bare fact"` | empty | `"so"` |
+| Nothing held | null | null | empty | `"not known"`. `kept_by` and `instead` are null, and `bears_on` is empty |
+| Not worked out | the whole field is `{"not worked out": reason}` | | | |
+
+What is to stand and what the case shows are kept apart, because a rule can be departed from. "Nothing held" says that the engine looked and found nothing. An engine that does not look leaves the field out. The package never writes a meanwhile that the engine did not give, and it has no default.
+
+A meanwhile on bare fact reports what lies so and passes no judgement on it. It is also a finding about the piece: nobody has written down what is to stand. An engine may report that to the owner as a missing rule (1.4), as it may where a piece does not state what a lapse settles (1.10).
+
+**Endings.** What stands ends when the hole is settled. Where `time.wanted` gives an `until`, it goes on standing after the close of a hole that stays wanted, and ends with a hole that lapses. Where no date is set, it stands for as long as the hole is open. The time a filling is true of (`time.true_of`) says whether the fact was already so while the thing stood, so an engine should give it where that matters.
+
+The field is outside the hole's identity (1.7). It is never a filling: a hole that carries it is open, and a proposal goes through the same steps with it and without it. The orders of `rests_on` and `bears_on` are the engine's.
+
+`form.meanwhile_faults(meanwhile, pieces)` returns the faults of a field given alone, as sentences, for an engine that reports what stands meanwhile outside a hole. `pieces` is the list of the names of the pieces that a statement may be of. `words.meanwhile_said(meanwhile, own, time=None, pieces=())` returns its sentences (5.3).
 
 ## 2. Proposals
 
@@ -549,6 +594,8 @@ The ledger is an append-only record of what happened to each proposal. There is 
 
 An entry of a hole that carries `time` has one more field, `time`, on its `accepted` entry and on a `lapsed` entry. On the `accepted` entry it is `{"standing": "wanted" or "late", "true_of": {"at"} or {"from", "until"} or null, "good_until": instant or null}`: where the hole stood when the filling was taken, the time the value is true of, and the last instant at which the filling is good. On a `lapsed` entry it is `{"at": instant}`, the moment at which the lapse was seen. An entry of a hole without `time` has exactly the fields of the table above, so a ledger written before the field existed reads and can be added to, and its lines keep their bytes.
 
+The `accepted` entry and the `lapsed` entry of a hole that carries `meanwhile` (1.11) have one more field, `meanwhile`, a copy of the hole's field as it stood. The record then shows what stood when the matter was settled. No other entry carries it, and an entry of a hole without the field has the fields it had. Where the ledger is written to directly and an `accepted` entry is appended without its hole, there is nothing to copy.
+
 Unused fields are present and null, or empty lists. The caller passes in every timestamp and the package does not read the clock, so a ledger can be reproduced byte for byte. Nothing is deleted.
 
 The ledger refuses entries that arrive out of order. For one filling, the entries may follow each other as the table shows.
@@ -642,6 +689,15 @@ The present moment may be given, as `at` (a date and time) for the holes in date
 
 Without the moment the report has none of these, and is as it was before time existed.
 
+Where a hole of the set carries `meanwhile` (1.11), the report gains two parts, with the moment or without it.
+
+| Part | Where a hole carries `meanwhile` |
+|---|---|
+| `counts` | Gains `"meanwhile"`: the numbers of holes on a `"stated rule"`, on a `"general rule"` and on `"bare fact"`, of holes with `"nothing held"`, of holes `"not worked out"`, and of holes `"not so in fact"`, which are also counted under their ground |
+| `meanwhile` | Each hole that carries the field, as `{"hole", "to", "what_stands", "kept_by", "ground", "in_fact"}`. The holes that are not so in fact come first, then nothing held, bare fact, general rule, stated rule and not worked out. Within each the order of the set is kept. The last four members are null where the field is not worked out |
+
+`next` is worked out as before. The package makes what stands readable and does not say which hole is to be attended to first. A report of a set in which no hole carries the field is as it was before the field existed.
+
 ### 5.3 Sentences
 
 `said` holds one paragraph for each addressee. The sentences are templates in the package (`holeform/words.py`), and the phrases come from the engine. Each hole is put to its own addressee, and the other addressees receive a notice of what someone else has been asked.
@@ -660,6 +716,31 @@ Without the moment the report has none of these, and is as it was before time ex
 A choice has a fourth paragraph, for the decider, and every other kind keeps three. The owner is told which statements leave the courses open, and that a rule that always makes the choice would be written in the piece as a statement.
 
 A hole that carries `time` gains the sentences of its time in the paragraph of its own addressee: when the filling is wanted, what follows if none comes (each row of `if_unfilled`, or that the hole then stays open and is late), which time the fact is to be true of, and how long an answer stays good. A paragraph to another addressee gains the span only.
+
+A hole that carries `meanwhile` (1.11) gains its sentences at the end of each paragraph, after those of its time. They are the same for every kind.
+
+| Addressee | Is told |
+|---|---|
+| The hole's own addressee, and the owner on every kind | What stands and who keeps it so; the ground, with each statement named by its number, piece and text; whether the case shows it; what else is held about it; and when it ends |
+| Any other addressee | What stands, and nothing else |
+
+| Where | The sentence |
+|---|---|
+| The case shows it standing | `While this is open, the agent holds the deposit. The agent keeps it so.` |
+| The case shows otherwise, or does not say | `While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so.` |
+| A stated rule | `It is to stand by statement 3 of deposits: "…".` |
+| A general rule | `No statement speaks of this by name. It is to stand by statement 5 of deposits, which covers it as one of a kind: "…".` |
+| Bare fact | `No statement of deposits says that it is to stand. It stands on bare fact.` |
+| Nothing held | `Nothing held says what stands while this is open: no statement of deposits speaks of it, and the case does not say.` |
+| Not worked out | `What stands while this is open is not worked out: reason.` |
+| `in_fact`, under a rule | `The case shows that it does stand so.`, `The case does not say whether it does stand so.`, or `The case shows otherwise: the landlord holds the deposit.` |
+| No `until` | `No date is set, so it stands for as long as this is open.` |
+| `"stays wanted"` | `It goes on standing while the hole is late.` |
+| `"lapses"` | `What stands ends when the hole lapses.` |
+
+On bare fact, and where nothing is held, the sentence speaks of the statements of the pieces in the hole's `in`. It never says that there is no rule, since a law or a contract outside those pieces may hold one. Where nothing is held or the field is not worked out, no sentence speaks of an ending. An addressee who is told only what stands is not told the reason or the pieces.
+
+`words.meanwhile_said(meanwhile, own, time=None, pieces=())` gives the same sentences for a field outside a hole. `own` is true for the hole's own addressee and for the owner, `time` is the field `time` of the hole, and `pieces` lists the names of the pieces looked through. With no `pieces` the sentence says "no statement held".
 
 Every sentence follows three rules.
 
@@ -742,7 +823,7 @@ hole-form/
     write_schema.py         writes the schema file from form.py
     check_package.py        checks a built wheel or source archive against its release manifest
   releases/
-    hole-form-1.7.json      every file of holeform/ in release 1.7, with its sha256
+    hole-form-1.8.json      every file of holeform/ in release 1.8, with its sha256
 ```
 
 The schema file is one JSON Schema document (Draft 2020-12). It holds a hole of each kind, the limit notice and the hole set under `$defs`, and its top level accepts any of the three. The schema checks the shape of an object. `form.validate()` checks everything else: identity, order, the separation of holes from limit notices, and the sentences.
@@ -763,11 +844,11 @@ The package uses the standard library only, and a test reads the import lines of
 
 ### 7.4 Scope
 
-The package covers the five kinds of hole, the hole set and the limit notice, with their validation, identity and order. It also covers time in a hole, proposals and their checks, "cannot tell", the harness with its six checks, the ledger with withdrawal, expiry and lapse, the host interface, the readiness report, the sentences for the four addressees in English, and `conform()`.
+The package covers the five kinds of hole, the hole set and the limit notice, with their validation, identity and order. It also covers time in a hole, what stands while a hole is open, proposals and their checks, "cannot tell", the harness with its six checks, the ledger with withdrawal, expiry and lapse, the host interface, the readiness report, the sentences for the four addressees in English, and `conform()`.
 
 Beside the format it holds the searches (8), the finder (9), the threshold cases (10), the wrapper (11), the command line (12), the stability check (13), the option for stable answers (14), and boundaries, maps and amounts declared by range (19 to 22).
 
-Three fields of the format of section 1 are optional, `shown_by` and `time` on a hole and `search` on a hole set. A hole or a hole set made without them validates, and the form names are `hole/1` and `hole-set/1`.
+Four fields of the format of section 1 are optional, `meanwhile`, `shown_by` and `time` on a hole and `search` on a hole set. A hole or a hole set made without them validates, and the form names are `hole/1` and `hole-set/1`.
 
 The following are outside its scope:
 
@@ -775,6 +856,7 @@ The following are outside its scope:
 - a kind of hole for an act, a thing wanted so that someone can make so and then report;
 - passing a hole to another party when its span closes;
 - capacity, the order of work, and who has undertaken to fill a hole by when;
+- finding what stands while a hole is open, judging it, or ordering the holes by it: the engine supplies it, and the package carries it;
 - choosing between courses: the package states a choice and records the decider's answer, and does not weigh the costs or preferences that `bears_on` carries;
 - checking of units and of grade 1 equations (the fields `unit` and `definition.equation` are carried and not interpreted);
 - an interval as a filling for an amount;
@@ -836,7 +918,7 @@ A **step** is one call of the decision function. The finder keeps every outcome 
 
 ### 9.2 Missing facts and missing rules
 
-`find.facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None)` returns a finished hole set over the question, or over a list of questions with a mapping from question to decision function. The work for each question is done in four stages, in this order, and the same steps are taken on every run.
+`find.facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None, meanwhile=None)` returns a finished hole set over the question, or over a list of questions with a mapping from question to decision function. The work for each question is done in four stages, in this order, and the same steps are taken on every run.
 
 1. The outcome with what is known. A question that is settled has no hole.
 2. The outcome that each value of each unknown fact would give on its own.
@@ -860,6 +942,7 @@ Each fact that can change the outcome of a question has one missing fact (1.2), 
 | `each_value` | For each question it blocks and each value: the value (for an amount the range `"exactly A"`), the outcome's answer and how it holds. An outcome that is not settled is written as the answer `"not settled"`, holding `"still open"` |
 | `standing_wanted` | From the declaration |
 | `time` | Given only where `time` names the fact: `time` is a mapping from the name of a declared fact to the field `time` of 1.10, which is put on that fact's missing fact and on no other hole. A name that is not declared raises `FindError`. A declared fact that has no hole takes no time |
+| `meanwhile` | Given only where `meanwhile` names the fact: a mapping from the name of a declared fact to the field `meanwhile` of 1.11, under the same rules as `time`. The finder does not work out what stands, because a decision function does not say |
 
 A question that is not settled, and whose outcome no fact can change, has one missing rule (1.4). Its target is the question, its class of cases is the known facts, its examples are up to two complete cases in which the question stays open, and its forms wanted are not worked out with the reason that a decision function gives no form for a statement. Its one way is the missing rule itself.
 

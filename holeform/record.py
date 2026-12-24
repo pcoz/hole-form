@@ -11,6 +11,9 @@ reproduced byte for byte.
 A filling of a hole that carries time records on its accepted entry the time it is true of and until when it is good.
 expire() closes the fillings that have gone stale, and lapse() records that a hole's span closed with no filling
 (specification 4.4).
+
+The accepted and the lapsed entry of a hole that carries meanwhile keep a copy of it, so that the record shows what
+stood when the matter was settled (specification 4.1).
 """
 import copy
 import datetime
@@ -124,7 +127,8 @@ class Ledger:
         reference to the hole is carried. A confirmed entry names who confirmed (confirmed_by), a withdrawn entry who
         withdrew (withdrawn_by); each is {"role", "name"} and null on every other entry. time, where given, is written
         as the field time of the entry; an entry without it has the fields it had before time existed. A lapsed entry
-        names its hole and no filling.
+        names its hole and no filling. An accepted or a lapsed entry given a hole that carries meanwhile gets a copy of
+        that field.
         """
         if entry not in ENTRIES:
             raise LedgerError("The entry %r is not one of %s." % (entry, ", ".join(ENTRIES)))
@@ -169,6 +173,8 @@ class Ledger:
         }
         if time is not None:
             e["time"] = copy.deepcopy(time)
+        if entry in ("accepted", "lapsed") and hole is not None and "meanwhile" in hole:
+            e["meanwhile"] = copy.deepcopy(hole["meanwhile"])
         line = form.canonical(e)  # refuses a float or anything not JSON before anything is written
         self._take(e)
         if self.path:

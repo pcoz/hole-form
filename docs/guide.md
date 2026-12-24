@@ -20,6 +20,7 @@ The guide is long because it is both a tutorial and a reference. Few readers nee
 - [Terms](#terms)
 - [Kinds of hole](#kinds-of-hole)
 - [Time in a hole](#time-in-a-hole)
+- [What stands meanwhile](#what-stands-meanwhile)
 - [Hole sets and limit notices](#hole-sets-and-limit-notices)
 - [Proposals and fillings](#proposals-and-fillings)
 - [Testing a proposed function](#testing-a-proposed-function)
@@ -71,7 +72,7 @@ There are five kinds of hole. All five share a set of common fields:
 
 The library adds two more fields. `key` is a sha256 of the fields that identify the hole. `said` holds a ready-made sentence for each of the three people the hole might be addressed to, and for a choice a fourth, for the decider.
 
-A hole of any kind may also carry the field `time`, described in [Time in a hole](#time-in-a-hole).
+A hole of any kind may also carry the field `time`, described in [Time in a hole](#time-in-a-hole), and the field `meanwhile`, described in [What stands meanwhile](#what-stands-meanwhile).
 
 If the engine could not work out the value of a field, the field holds `{"not worked out": reason}`. An empty list means the engine did work it out and there is nothing to list.
 
@@ -422,6 +423,245 @@ In order: 2027-02-28, 2027-03-05
 
 **Answer:** Two are real, and 28 February falls before 5 March. 30 February is refused.
 
+## What stands meanwhile
+
+While a matter is open, something stands all the same. A deposit lies with somebody while the report that would settle it is missing, and "not settled" does not say with whom. Often nobody has written down that it should lie there. The optional field `meanwhile`, on a hole of any kind, says what stands while the hole is open and on what ground.
+
+| Member | Contents |
+|---|---|
+| `what_stands` | What stands, in words: "the agent holds the deposit" |
+| `kept_by` | Who keeps it so, or `null` |
+| `ground` | `"stated rule"`: a statement speaks of this unknown by name, or an order was given in the case. `"general rule"`: a statement covers it as one of a kind. `"bare fact"`: the case shows it, and no statement says that it should |
+| `rests_on` | The statements, or the orders of the case, that give the ground. Empty for bare fact |
+| `in_fact` | Whether the case shows it standing: `"so"`, `"not so"` or `"not known"` |
+| `instead` | With `"not so"`, what the case shows in its place, or `null` |
+| `bears_on` | What else is held about it, such as a cost or a harm, as `{"what", "value"}` |
+
+An engine that looked and found nothing says so with `what_stands` and `ground` null, `in_fact` `"not known"` and the rest null or empty. An engine that could not work it out gives `{"not worked out": reason}`. An engine that does not look leaves the field out. The library never fills it in.
+
+The field is outside the hole's key, so the same gap keeps its key when the deposit is moved. *Limitation:* the library carries what stands and the ground it is given. It does not find either, and it passes no judgement on them.
+
+### What stands on a hole
+
+The sentences of the field come at the end of each paragraph of `said`. The hole's own addressee and the owner are told all of it. Anyone else is told only what stands.
+
+**Question:** Can a deduction be made from the deposit for flat 9, and what stands while that is not settled?
+
+```python
+from holeform import form
+
+QUESTION = "Can a deduction be made from the deposit?"
+hole = form.finish({
+    "form": "hole/1", "kind": "missing fact", "about": ["the check-out report shows damage"],
+    "in": [{"piece": "deposits", "version": "1", "fingerprint": form.fingerprint("deposits 1")}],
+    "case": {"name": "flat 9", "fingerprint": form.fingerprint("flat 9")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "holder of the case", "owner": None, "position": [1],
+    "thing": "the check-out report shows damage", "takes": "so or not so", "values": ["so", "not so"],
+    "unit": None, "needed_by": [], "each_value": [],
+    "may_be_unknown": True, "standing_wanted": [],
+    "meanwhile": {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
+                  "rests_on": [], "in_fact": "so", "instead": None, "bears_on": []},
+})
+for who in ("holder of the case", "owner", "developer"):
+    print("To the %s: %s" % (who, hole["said"][who]))
+```
+
+It prints:
+
+```
+To the holder of the case: Is it so or not so that the check-out report shows damage? This concerns the case "flat 9" under deposits. It is needed for the question "Can a deduction be made from the deposit?" You may answer that it is not known. The hole then stays open. While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+To the owner: This asks nothing of you. The holder of the case has been asked for a fact: the check-out report shows damage. It is needed for the question "Can a deduction be made from the deposit?" While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+To the developer: This asks nothing of you. The holder of the case has been asked for a fact: the check-out report shows damage. While this is open, the agent holds the deposit.
+```
+
+**Answer:** It is not settled, and the check-out report would settle it. Meanwhile the agent holds the deposit, on bare fact: no statement of the agency's rules says who holds it while the report is missing. That tells the owner of the rules that the agency has been following a rule nobody wrote. An engine may also report it to the owner as a missing rule.
+
+### Checking the field outside a hole
+
+`form.meanwhile_faults(meanwhile, pieces)` returns the faults of the field alone, each as a sentence, and an empty list where it is sound. `pieces` lists the names of the pieces that a statement may be of. This is of use to an engine that reports what stands in an answer of its own and wants to keep one form for both. *Limitation:* it does not know the engine's internal patterns, which are checked on a hole.
+
+**Question:** An engine reports that the deposit stays with the agent under a rule and names no rule. Is the field sound?
+
+```python
+from holeform import form
+
+meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
+             "rests_on": [], "in_fact": "not known", "instead": None, "bears_on": []}
+print(form.meanwhile_faults(meanwhile, ["deposits"]))
+meanwhile["rests_on"] = [{"what": "statement", "piece": "deposits", "number": 3,
+                          "text": "While the check-out report is missing, the agent holds the deposit."}]
+print(form.meanwhile_faults(meanwhile, ["deposits"]))
+```
+
+It prints:
+
+```
+['The field meanwhile gives the ground "stated rule" and names nothing it rests on.']
+[]
+```
+
+**Answer:** No, until it names the statement the rule is in.
+
+### The sentences outside a hole
+
+`words.meanwhile_said(meanwhile, own, time=None, pieces=())` returns the sentences of the field alone. `own` is true for the person the matter is put to and for the owner of the rules, and false for anyone else. `time` is the field `time` of the matter, which decides what is said of the ending. `pieces` names the rules that were looked through. *Limitation:* without `pieces` the sentences say "no statement held", because the field on bare fact names no piece.
+
+**Question:** The agency's rules say that the agent holds the deposit, and the account shows that the landlord has it. What is each person told?
+
+```python
+from holeform import words
+
+meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
+             "rests_on": [{"what": "statement", "piece": "deposits", "number": 3,
+                           "text": "While the check-out report is missing, the agent holds the deposit."}],
+             "in_fact": "not so", "instead": "the landlord holds the deposit", "bears_on": []}
+time = {"wanted": {"from": None, "until": "2027-03-05", "at_close": "stays wanted", "if_unfilled": None},
+        "true_of": None, "good_for": None}
+print("The owner:", words.meanwhile_said(meanwhile, True, time, ["deposits"]))
+print("Anyone else:", words.meanwhile_said(meanwhile, False, time, ["deposits"]))
+```
+
+It prints:
+
+```
+The owner: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. It goes on standing while the hole is late.
+Anyone else: While this is open, this is to stand: the agent holds the deposit.
+```
+
+**Answer:** The owner is told what is to stand, by which statement, and that the case shows otherwise. Anyone else is told only what is to stand.
+
+### What stands on a found hole
+
+`find.facts` takes an argument `meanwhile`, a mapping from the name of a declared fact to the field of its hole, as it takes `time`. *Limitation:* a decision function does not say what stands, so the finder cannot work it out. The host gives it.
+
+**Question:** An order needs an export licence and a carrier. While the licence is not known, the goods stay on the shelf. Which hole says so, and does its key change?
+
+```python
+from holeform import find
+
+QUESTION = "May the order be sent?"
+FACTS = [{"name": "an export licence is held", "takes": "so or not so"},
+         {"name": "a carrier is booked", "takes": "so or not so"}]
+
+
+def send(facts):
+    values = [facts.get(f["name"]) for f in FACTS]
+    if "not so" in values:
+        return "no"
+    return "yes" if values == ["so", "so"] else None
+
+
+on_the_shelf = {"what_stands": "the goods stay on the shelf", "kept_by": "the warehouse", "ground": "general rule",
+                "rests_on": [{"what": "statement", "piece": "dispatch", "number": 4,
+                              "text": "Goods stay on the shelf while anything about their order is open."}],
+                "in_fact": "so", "instead": None, "bears_on": []}
+before = find.facts(send, FACTS, QUESTION, piece="dispatch", case="order 1042")
+after = find.facts(send, FACTS, QUESTION, piece="dispatch", case="order 1042",
+                   meanwhile={"an export licence is held": on_the_shelf})
+for old, new in zip(before["holes"], after["holes"]):
+    print("%s: %s; same key: %s" % (new["thing"], new.get("meanwhile", {}).get("what_stands", "nothing said"),
+                                    old["key"] == new["key"]))
+```
+
+It prints:
+
+```
+an export licence is held: the goods stay on the shelf; same key: True
+a carrier is booked: nothing said; same key: True
+```
+
+**Answer:** Only the hole of the licence says so, and both keys are as they were.
+
+### What stands in the readiness report
+
+Where a hole of the set carries the field, `views.readiness` counts the holes by ground and gains a part `meanwhile`, which lists what stands. The holes whose case shows otherwise come first, then those where nothing is held, then bare fact, general rule and stated rule, and last those not worked out. *Limitation:* the listing does not say which hole to attend to first, and the next filling is worked out as it was.
+
+**Question:** Two facts are missing for one flat. In which of them does what stands need somebody's eye?
+
+```python
+from holeform import find, views
+
+QUESTION = "Can a deduction be made from the deposit?"
+FACTS = [{"name": "the check-out report shows damage", "takes": "so or not so"},
+         {"name": "the tenant's new address is known", "takes": "so or not so"}]
+
+
+def deduct(facts):
+    values = [facts.get(f["name"]) for f in FACTS]
+    if "not so" in values:
+        return "no"
+    return "yes" if values == ["so", "so"] else None
+
+
+held = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
+        "rests_on": [{"what": "statement", "piece": "deposits", "number": 3,
+                      "text": "While the check-out report is missing, the agent holds the deposit."}],
+        "in_fact": "so", "instead": None, "bears_on": []}
+letters = {"what_stands": "letters go to the flat", "kept_by": "the agent", "ground": "bare fact", "rests_on": [],
+           "in_fact": "so", "instead": None, "bears_on": []}
+holes = find.facts(deduct, FACTS, QUESTION, piece="deposits", case="flat 9",
+                   meanwhile={"the check-out report shows damage": held, "the tenant's new address is known": letters})
+report = views.readiness(holes)
+print(report["counts"]["meanwhile"])
+for row in report["meanwhile"]:
+    print("%s: %s, on a ground of %s" % (row["hole"], row["what_stands"], row["ground"]))
+```
+
+It prints:
+
+```
+{'stated rule': 1, 'general rule': 0, 'bare fact': 1, 'nothing held': 0, 'not worked out': 0, 'not so in fact': 0}
+the second of two, missing fact: "the tenant's new address is known": letters go to the flat, on a ground of bare fact
+the first of two, missing fact: "the check-out report shows damage": the agent holds the deposit, on a ground of stated rule
+```
+
+**Answer:** The second. Letters go to a flat the tenant has left, and no statement says that they should.
+
+### What stood, in the ledger
+
+The `accepted` entry of a filling, and the `lapsed` entry of a hole that lapsed, keep a copy of the hole's field. The record then shows what stood when the matter was settled. *Limitation:* the copy is of what the engine reported at that time. The ledger does not follow later moves of the thing.
+
+**Question:** A dispute over a card payment lapses because the merchant sent nothing. Where was the money until then?
+
+```python
+from holeform import form, record
+
+QUESTION = "Was the sale good?"
+hole = form.finish({
+    "form": "hole/1", "kind": "missing fact", "about": ["the goods were delivered"],
+    "in": [{"piece": "card disputes", "version": "1", "fingerprint": form.fingerprint("card disputes 1")}],
+    "case": {"name": "dispute 31", "fingerprint": form.fingerprint("dispute 31")},
+    "blocks": [{"question": QUESTION, "stands": "open"}],
+    "for_whom": "holder of the case", "owner": None, "position": [1],
+    "thing": "the goods were delivered", "takes": "so or not so", "values": ["so", "not so"],
+    "unit": None, "needed_by": [], "each_value": [],
+    "may_be_unknown": True, "standing_wanted": ["source"],
+    "time": {"wanted": {"from": None, "until": "2027-03-05", "at_close": "lapses",
+                        "if_unfilled": [{"question": QUESTION, "outcome": "no", "holds": "by the scheme's rules"}]},
+             "true_of": None, "good_for": None},
+    "meanwhile": {"what_stands": "the sum is held back from the merchant", "kept_by": "the card issuer",
+                  "ground": "stated rule",
+                  "rests_on": [{"what": "statement", "piece": "card disputes", "number": 2,
+                                "text": "While a sale is in dispute, the sum is held back from the merchant."}],
+                  "in_fact": "so", "instead": None, "bears_on": []},
+})
+ledger = record.Ledger()
+ledger.lapse(hole, "2027-03-06", when="2027-03-06T09:00:00Z")
+entry = ledger.entries[-1]
+print(entry["entry"], entry["when"])
+print(entry["meanwhile"]["what_stands"] + ", kept so by " + entry["meanwhile"]["kept_by"])
+```
+
+It prints:
+
+```
+lapsed 2027-03-06T09:00:00Z
+the sum is held back from the merchant, kept so by the card issuer
+```
+
+**Answer:** It was held back from the merchant by the card issuer, under statement 2 of the scheme's rules. What stood ended when the hole lapsed.
+
 ## Hole sets and limit notices
 
 An engine hands over its holes as a **hole set** (`"hole-set/1"`). A hole set covers either one answer (`"of": {"answer": question}`) or a piece and a list of questions (`"of": {"questions": [...]}`).
@@ -586,7 +826,8 @@ Each entry (`"filling/1"`) records:
 - the versions of the pieces, of this library and of the engine;
 - the fingerprint of the harness report, where there was one;
 - the keys of the holes that the filling closed and opened;
-- for a hole with `time`, on the accepted entry, where the hole stood, the time the value is true of and until when it is good.
+- for a hole with `time`, on the accepted entry, where the hole stood, the time the value is true of and until when it is good;
+- for a hole with `meanwhile`, on the accepted entry and on the entry of a lapse, a copy of what stood.
 
 The caller passes in every timestamp and the library never reads the clock, so a ledger can be reproduced exactly. Entries that arrive out of order are refused.
 
@@ -601,8 +842,8 @@ If a piece changes, a filling recorded against the earlier version is listed as 
 A view is a report built from a hole set, and for the readiness report also from a ledger. Views do not call the engine.
 
 - **Host interface** (`views.interface`). Given a hole set for a piece and its questions with no case, this view lists the facts that a host system has to supply. It gives the list in three forms: a table, a JSON Schema (Draft 2020-12) with one property for each fact, and a list of tool descriptions for an agent that has to fetch each fact. The three forms are generated from one list of rows, so they always agree. No fact is marked as required since the holder of the case may not know it.
-- **Readiness report** (`views.readiness`). This view counts the holes by kind and by the person who has to act, with limit notices counted separately. It lists each question as ready, blocked (with the holes that block it) or not reached. It names the one filling that would unblock the most, and it shows the trail of what was closed, by whom and when. A piece is reported as ready only when it has no holes, no limit notices and nothing unmapped, and the hole set is complete. Given the present moment (`at` for holes in dates and times, `on` for holes in dates), it also says where each hole stands in time, counts the holes not yet wanted, late and lapsed, and lists in `due` the holes with an `until`, soonest first, with the person each is for.
-- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to, and a choice a fourth, for the decider. A hole with `time` says by when an answer is wanted, what follows if none comes, what time the answer is to be true of and how long it stays good. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
+- **Readiness report** (`views.readiness`). This view counts the holes by kind and by the person who has to act, with limit notices counted separately. It lists each question as ready, blocked (with the holes that block it) or not reached. It names the one filling that would unblock the most, and it shows the trail of what was closed, by whom and when. A piece is reported as ready only when it has no holes, no limit notices and nothing unmapped, and the hole set is complete. Given the present moment (`at` for holes in dates and times, `on` for holes in dates), it also says where each hole stands in time, counts the holes not yet wanted, late and lapsed, and lists in `due` the holes with an `until`, soonest first, with the person each is for. Where a hole says what stands meanwhile, it counts the grounds and lists what stands.
+- **Sentences for the person asked** (`hole["said"]`). Each hole carries a sentence for each of the three people it might be addressed to, and a choice a fourth, for the decider. A hole with `time` says by when an answer is wanted, what follows if none comes, what time the answer is to be true of and how long it stays good. A hole with `meanwhile` says what stands while it is open. The holder of the case is asked for a value and told what each value would decide. The developer is given the function's contract, inputs, thresholds, cases and checks. The owner is asked what the rule should be, which reading is meant or which side of a clash should give way. The sentences never contain a key, a position or anything the engine has registered as an internal identifier.
 
 ## Finder
 
@@ -1241,7 +1482,7 @@ The engine accepted the model's value, and the value came into use only after th
 
 ## Example programs
 
-The folder `examples/` holds five short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
+The folder `examples/` holds six short programs that show the library at work on ordinary rules. Each runs from the root of the repository with `python examples/NAME.py` and prints the same text on every run.
 
 The subfolder [`examples/qa/`](../examples/qa/README.md) holds a longer example with a guide of its own. It is called Checking Decision Code. It runs seven checks on a small program that makes a decision, confirms each result by calling that program directly and shows how the results are written up. The method serves for your own code and for code that other people maintain.
 
@@ -1365,14 +1606,40 @@ On 2027-03-08, the order is waiting for:
 On 2027-03-08, the order may be invoiced.
 ```
 
-## Release manifests and pins
+The sixth program shows what stands while a matter is open. The same report is missing for four flats of a letting agency. For flat 8 nothing held says who has the deposit. For flat 9 the agent holds it on bare fact. For flat 10 the manager has written the rule down. For flat 11 the rule is written and the account shows the landlord holding the money. A pump whose level cannot be read then runs on until its hole lapses, and the ledger keeps what stood.
 
-A release manifest lists every file of `holeform/` with the sha256 of its bytes. There is one manifest for each release, named after the release. In the repository the manifests are in `releases/`, as `releases/hole-form-1.7.json`. The installed package carries the manifest of its own release in the package `holeform_releases`, beside `holeform`.
-
-A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.7 a pin reads:
+`examples/deposit_meanwhile.py` prints:
 
 ```
-{"release": "hole-form-1.7", "release_sha256": "07a6b7f8f44227ffff8ddfe69aa42099ed1a16ceb2a1dfdde80aa11ec30e06f4", "home": "../hole-form"}
+In flat 8
+  the owner of the rules is told: Nothing held says what stands while this is open: no statement of deposits speaks of it, and the case does not say.
+  the developer is told: Nothing held says what stands while this is open.
+In flat 9
+  the owner of the rules is told: While this is open, the agent holds the deposit. The agent keeps it so. No statement of deposits says that it is to stand. It stands on bare fact. No date is set, so it stands for as long as this is open.
+  the developer is told: While this is open, the agent holds the deposit.
+In flat 10
+  the owner of the rules is told: While this is open, the agent holds the deposit. The agent keeps it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows that it does stand so. No date is set, so it stands for as long as this is open.
+  the developer is told: While this is open, the agent holds the deposit.
+In flat 11
+  the owner of the rules is told: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. No date is set, so it stands for as long as this is open.
+  the developer is told: While this is open, this is to stand: the agent holds the deposit.
+The hole of flat 9 has the key it has with nothing said of what stands: True.
+
+At the pump, the holder of the case is told:
+  Is it so or not so that the water is below the top mark? This concerns the case "tank 2" under pump rules. It is needed for the question "May the pump run?" If it is "so", the answer to "May the pump run?" is "yes" (always). If it is "not so", the answer to "May the pump run?" is "no" (always). You may answer that it is not known. The hole then stays open. Please say where the answer comes from. An answer is wanted by 2027-03-03T14:40:00Z. If none has come by 2027-03-03T14:40:00Z, the hole lapses and is no longer to be filled. Then the answer to "May the pump run?" is "no" (always). While this is open, the pump is running. The pump controller keeps it so. No statement of pump rules says that it is to stand. It stands on bare fact. Held about it: the tank: full in about 40 minutes at the present rate. What stands ends when the hole lapses.
+
+The ledger records at 2027-03-03T14:41:00Z: lapsed, the span closed at 2027-03-03T14:40:00Z with no filling in force.
+What stood until then: the pump is running, on bare fact.
+```
+
+## Release manifests and pins
+
+A release manifest lists every file of `holeform/` with the sha256 of its bytes. There is one manifest for each release, named after the release. In the repository the manifests are in `releases/`, as `releases/hole-form-1.8.json`. The installed package carries the manifest of its own release in the package `holeform_releases`, beside `holeform`.
+
+A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.8 a pin reads:
+
+```
+{"release": "hole-form-1.8", "release_sha256": "a976b8a6e05a3017a62201350f1c064fc27c9f5edbb7731def8e9dba205cf8c8", "home": "../hole-form"}
 ```
 
 The field `home` may be left out. A relative `home` is read from the folder that contains the pin file.

@@ -103,6 +103,8 @@ Each entry of `holes["holes"]` is a dictionary. Four of its fields are the ones 
 | `each_value` | What each value of the fact would decide |
 | `shown_by` | Two cases that differ only in this fact and give different outcomes |
 
+A hole may also say by when an answer is wanted (`time`) and what stands until it comes (`meanwhile`). The finder does not work either out, and `find.facts` takes both from the host.
+
 `holes["ways"]` gives the smallest groups of facts that settle the question whatever values they take. `holes["complete"]` says whether the search finished. Where it did not, `holes["limits"]` says where it stopped, and an empty list of holes must then *not* be read as "nothing is missing".
 
 ## Next steps
@@ -112,5 +114,6 @@ Each entry of `holes["holes"]` is a dictionary. Four of its fields are the ones 
 | Run an interview that asks only for facts that still matter | [Guide: Finder](guide.md#finder) and `examples/intake.py` |
 | Check whether an answer already given could still change | [Guide: Stability check](guide.md#stability-check) |
 | Find the amounts at which an answer changes | [Guide: Boundaries](guide.md#boundaries) |
+| Say what stands while a fact is missing | [Guide: What stands meanwhile](guide.md#what-stands-meanwhile) and `examples/deposit_meanwhile.py` |
 | Use the rest of the library with a plain function | [Guide: Wrapper](guide.md#wrapper) |
 | Understand the idea behind it | The book, [Holes as Values](../ebook/index.md) |

@@ -128,7 +128,8 @@ In several programming languages a programmer can leave part of a program unwrit
 - **which questions are waiting** for it;
 - **who is able to supply it**;
 - **how a proposed answer will be tested**;
-- where it matters, **by when it is wanted**, what follows if nothing comes, and how long an answer stays good.
+- where it matters, **by when it is wanted**, what follows if nothing comes, and how long an answer stays good;
+- where it is known, **what stands while it is open**, who keeps it so, and whether anyone ever said that it should.
 
 A hole is kept apart from a search that has not finished. A program that ran out of time before it could tell whether something is missing reports a **limit notice**, so that an unfinished search is never read as missing knowledge or as a complete answer.
 
@@ -257,7 +258,7 @@ Two limitations apply to any use of holes, and the library prints both with ever
 1. **Holes depend on what was written and what was asked.** An engine can report a hole only for something its rules mention or a question touches. If a rule was never written about a subject that nobody raised, there is no hole for it.
 2. **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and a gap that has not been closed. They cannot tell whether a rule says what its owner meant, which is why a named person has to confirm it.
 
-Five more apply to particular parts of the library.
+Six more apply to particular parts of the library.
 
 - **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes, whatever the policy says about age.
 - **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
@@ -271,6 +272,7 @@ Five more apply to particular parts of the library.
   Where the declared thresholds mark every point at which the function's behaviour changes, the amounts tried are enough. The library cannot establish that for itself. A function that changes its answer at an amount nobody declared may be reported stable.
 - **A check does not establish truth.** An answer that fits its hole and conflicts with nothing can still be false.
 - **Time is as of the moment the caller gives.** The library never reads the clock, so where a hole stands in time, and whether an answer has gone stale, is worked out at the moment passed in. A date and a date with a time are never compared, because the library does not decide where a day begins.
+- **What stands meanwhile is what the engine reports.** The library carries what stands while a hole is open and the ground it is given. It does not find them, it never supplies one of its own, and it passes no judgement on them. "On bare fact" says that no statement looked at speaks of it, and does not say that no rule exists.
 - **The harness tests a function and does not isolate it.** A proposed function runs with the rights of the program that calls it, so code from a language model or any outside source should be reviewed before it is run.
 
 ## Documentation

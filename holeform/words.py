@@ -2,7 +2,8 @@
 
 The fixed sentences (specification 5.3). Each hole gets one paragraph for each of the three addressees, made from
 the templates held here and the phrases that come from the engine. A choice gets a fourth paragraph, for the decider.
-A hole that carries time gains the sentences of its time (specification 1.10).
+A hole that carries time gains the sentences of its time (specification 1.10), and one that carries meanwhile the
+sentences of what stands while it is open (specification 1.11).
 
 Three rules hold for every sentence made here.
 1. A hole is put in the addressee's own terms: the statements of theirs it touches, what it bears on for them, and
@@ -571,6 +572,65 @@ def _time_said(h, own):
     return " ".join(x for x in out if x)
 
 
+# --- what stands meanwhile ------------------------------------------------------------------------------------
+
+def _no_statement(pieces):
+    """The words by which no statement of the pieces is said to do something; never that there is no rule."""
+    return "no statement of %s" % join(pieces, "or") if pieces else "no statement held"
+
+
+def _by(m):
+    """The sentence of the rule on which what stands rests."""
+    refs = m["rests_on"]
+    if m["ground"] == "stated rule":
+        return "It is to stand by %s" % join([member(r) for r in refs])
+    return "No statement speaks of this by name. It is to stand by %s, which %s it as one of a kind: %s" % (
+        join(["statement %s of %s" % (number_words(r["number"]), r["piece"]) for r in refs]),
+        "covers" if len(refs) == 1 else "cover", join([q(r["text"]) for r in refs]))
+
+
+def _stands_until(time):
+    """The sentence on when what stands ends, from the span of the hole's time."""
+    w = (time or {}).get("wanted")
+    if w is None or w["until"] is None:
+        return "No date is set, so it stands for as long as this is open"
+    if w["at_close"] == "stays wanted":
+        return "It goes on standing while the hole is late"
+    return "What stands ends when the hole lapses"
+
+
+def meanwhile_said(meanwhile, own, time=None, pieces=()):
+    """The sentences of a field meanwhile (specification 1.11), as they stand at the end of a paragraph of said.
+
+    own: true for the hole's own addressee and for the owner, who are told what stands, who keeps it so, on what
+    ground, whether the case shows it, what else is held about it and when it ends; false for any other addressee, who
+    is told what stands and nothing else. time: the hole's field time, or None. pieces: the names of the pieces that
+    were looked through, which the sentences on bare fact and on nothing held name.
+    """
+    m = meanwhile
+    if nwo(m):
+        lead = "What stands while this is open is not worked out"
+        return para("%s: %s" % (lead, m["not worked out"]) if own else lead)
+    if m["what_stands"] is None:
+        lead = "Nothing held says what stands while this is open"
+        return para("%s: %s speaks of it, and the case does not say" % (lead, _no_statement(pieces)) if own else lead)
+    so = m["in_fact"] == "so"
+    stands = "While this is open, %s%s" % ("" if so else "this is to stand: ", m["what_stands"])
+    if not own:
+        return para(stands)
+    kept = "%s %s it so" % (m["kept_by"], "keeps" if so else "is to keep") if m["kept_by"] else ""
+    if m["ground"] == "bare fact":
+        ground, shown = "%s says that it is to stand. It stands on bare fact" % _no_statement(pieces), ""
+    else:
+        ground = _by(m)
+        shown = {"so": "The case shows that it does stand so",
+                 "not known": "The case does not say whether it does stand so",
+                 "not so": "The case shows otherwise%s" % (": %s" % m["instead"] if m["instead"] else "")}[m["in_fact"]]
+    held = "Held about it: %s" % "; ".join("%s: %s" % (b["what"], b["value"]) for b in m["bears_on"]) \
+        if m["bears_on"] else ""
+    return para(stands, kept, ground, shown, held, _stands_until(time))
+
+
 def said_of(hole):
     """The sentences of a hole by addressee. Reads only the fields that phrases come from; never key or position."""
     kind = hole["kind"]
@@ -589,6 +649,11 @@ def said_of(hole):
             extra = _time_said(hole, who == hole["for_whom"])
             if extra:
                 out[who] = "%s %s" % (out[who], extra)
+    if "meanwhile" in hole:
+        pieces = [p["piece"] for p in hole["in"]]
+        for who in list(out):
+            out[who] = "%s %s" % (out[who], meanwhile_said(hole["meanwhile"], who in ("owner", hole["for_whom"]),
+                                                           hole.get("time"), pieces))
     return out
 
 

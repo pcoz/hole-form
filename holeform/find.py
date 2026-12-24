@@ -1040,7 +1040,7 @@ def _row(f, question, value, o):
 
 
 def _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, method, of=None, engine=None,
-              internal=(), settle="answered", time=None):
+              internal=(), settle="answered", time=None, meanwhile=None):
     holes, ways_ = [], []
     keys = {}
     for f in decl:
@@ -1059,6 +1059,8 @@ def _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, metho
                "shown_by": shown}
         if time and f.name in time:
             raw["time"] = form._copy(time[f.name])
+        if meanwhile and f.name in meanwhile:
+            raw["meanwhile"] = form._copy(meanwhile[f.name])
         h = form.finish(raw, internal)
         holes.append(h)
         keys[f.place] = h["key"]
@@ -1184,7 +1186,8 @@ def _facts_of(q, assign):
 
 
 def facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None,
-          unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None):
+          unsettled=None, piece=None, version=None, owner=None, case=None, engine=None, settle="answered", time=None,
+          meanwhile=None):
     """A finished hole set of what is missing for the question, found by calling decide (specification 9.2).
 
     decide: the decision function, or for several questions a mapping from question to function.
@@ -1202,24 +1205,26 @@ def facts(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="s
     under which an answer settles it only when no further facts can change it (specification 14).
     time: {fact name: the field time of its missing fact} (specification 1.10). The time given for a fact is put on
     that fact's missing fact, where it has one, and on no other hole.
+    meanwhile: {fact name: the field meanwhile of its missing fact} (specification 1.11), put on the hole as time is.
+    What stands is never worked out here: a decision function does not say.
     """
-    if time is not None:
-        names = [f.get("name") for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else []
-        if not isinstance(time, dict) or any(n not in names for n in time):
-            raise FindError("The time is given as a mapping from the name of a declared fact to the field time of its "
-                            "missing fact.")
+    names = [f.get("name") for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else []
+    for field, given in (("time", time), ("meanwhile", meanwhile)):
+        if given is not None and (not isinstance(given, dict) or any(n not in names for n in given)):
+            raise FindError("The %s is given as a mapping from the name of a declared fact to the field %s of its "
+                            "missing fact." % (field, field))
     return _facts_set(decide, facts, question, known, limit, method, settled, unsettled, piece, version, owner,
-                      case, engine, settle=settle, time=time)
+                      case, engine, settle=settle, time=time, meanwhile=meanwhile)
 
 
 def _facts_set(decide, facts, question, known, limit, method, settled, unsettled, piece, version, owner, case,
-               engine, of=None, internal=(), settle="answered", time=None):
+               engine, of=None, internal=(), settle="answered", time=None, meanwhile=None):
     decl, known, questions, functions, calls, results = _run(decide, facts, question, known, limit, method,
                                                              settled, unsettled, settle=settle)
     piece_ref = _piece(piece, version, decl, functions)
     case_ref = _case(case, known)
     return _assemble(questions, results, decl, piece_ref, case_ref, owner, calls, method, of=of, engine=engine,
-                     internal=internal, settle=settle, time=time)
+                     internal=internal, settle=settle, time=time, meanwhile=meanwhile)
 
 
 def ways(decide, facts, question, known=None, limit=DEFAULT_LIMIT, *, method="size", settled=None, unsettled=None,

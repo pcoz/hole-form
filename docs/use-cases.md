@@ -23,6 +23,7 @@ The use cases fall into three groups.
 | | A choice left to the person who has the say | choice, `fill.Desk` |
 | | A deadline, and what follows if nobody answers | `time.wanted`, `times.standing`, `record.Ledger.lapse` |
 | | An answer that goes stale | `time.good_for`, `record.Ledger.expire` |
+| | What holds while a matter is open | `meanwhile`, `views.readiness` |
 | Managing a set of rules | An intake form, an API schema and agent tools generated from the rules | `views.interface` |
 | | A measure of readiness before going live | `views.readiness` |
 | | A record for audit | `record.Ledger` |
@@ -188,6 +189,12 @@ The use cases in this group concern what happens once a gap is known: who is ask
 
 **Use.** The hole says which time the fact is to be true of and how long an answer stays good. Each value says the time it is true of, and the ledger records until when it is good. `record.Ledger.expire` closes the answers that have gone stale and returns the holes to reopen, as a withdrawal does.
 
+### What holds while a matter is open
+
+**Situation.** A matter is "not settled", and meanwhile somebody has the money, the pump is running or the licence is being honoured. Often no rule says so, and nobody notices that a rule is being followed.
+
+**Use.** The hole carries `meanwhile`: what stands, who keeps it so, on which of three grounds (a stated rule, a general rule or bare fact), and whether the case shows it. The person asked and the owner of the rules read it in the hole's sentences. `views.readiness` counts the grounds and lists first what departs from its rule. A meanwhile on bare fact shows the owner a rule that was never written. `record.Ledger` keeps what stood when the matter was settled or lapsed. The library does not work out what stands and does not judge it.
+
 ## Managing a set of rules
 
 The use cases in this group concern a set of rules as a whole: what a host has to collect for it, how near it is to being usable and what record it leaves.
@@ -236,6 +243,7 @@ The use cases in this group concern a set of rules as a whole: what a host has t
 - **A comparison of two versions tries only their boundary cases.** Two versions that differ only away from both versions' boundaries are not told apart.
 - **The method `"proofs"` gives way to the method `"size"`** when a function's answer changes back after being settled.
 - **Time is worked out at the moment the host gives.** The library does not read the clock. A date and a date with a time are not compared with each other, so a ledger that holds both is expired once in each notation.
+- **What stands meanwhile is as the engine reports it.** The library does not find it, judge it or order the gaps by it.
 - **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and an unclosed gap. A named person has to confirm that a rule says what its owner meant.
 
 Copyright © 2026 Edward Chalk (edward.chalk@sapientronic.ai). Released under the MIT licence; see [LICENSE](../LICENSE).

@@ -15,6 +15,9 @@ from . import LIMITS, form, times, words
 SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
+NOTHING_HELD = "nothing held"
+
+
 class ViewError(ValueError):
     pass
 
@@ -199,7 +202,8 @@ def readiness(hole_set, ledger=None, since=0, at=None, on=None):
     """The readiness report of a hole set: counts, questions, the next filling, ready, the trail and the two
     limitations. With the present moment given (at, a date and time; on, a date), each hole is named with where it
     stands in time, the counts gain the holes not yet wanted, late and lapsed, and the part due lists the holes with
-    an until (specification 5.2)."""
+    an until. Where a hole carries meanwhile, the counts gain the grounds, and the part meanwhile lists what stands
+    (specification 5.2)."""
     form.check(hole_set)
     holes = hole_set["holes"]
     questions = form.questions_of(hole_set)
@@ -255,7 +259,35 @@ def readiness(hole_set, ledger=None, since=0, at=None, on=None):
            "limits": list(LIMITS)}
     if standings is not None:
         out["due"] = _due(holes, names, standings)
+    if any("meanwhile" in h for h in holes):
+        out["meanwhile"] = _meanwhile(holes, names)
+        counts["meanwhile"] = _meanwhile_counts(holes)
     return out
+
+
+def _meanwhile_state(m):
+    """The ground of a field meanwhile, or that nothing is held, or that it is not worked out."""
+    return form.NOT_WORKED_OUT if words.nwo(m) else NOTHING_HELD if m["ground"] is None else m["ground"]
+
+
+def _meanwhile_counts(holes):
+    ms = [h["meanwhile"] for h in holes if "meanwhile" in h]
+    counts = {s: sum(1 for m in ms if _meanwhile_state(m) == s)
+              for s in form.GROUNDS + (NOTHING_HELD, form.NOT_WORKED_OUT)}
+    counts["not so in fact"] = sum(1 for m in ms if m.get("in_fact") == "not so")
+    return counts
+
+
+def _meanwhile(holes, names):
+    """The holes that carry meanwhile: those whose case shows otherwise, then nothing held, bare fact, general rule,
+    stated rule and not worked out, each in the order of the set. The four members are null where not worked out."""
+    order = (NOTHING_HELD, form.BARE_FACT, form.GENERAL_RULE, form.STATED_RULE, form.NOT_WORKED_OUT)
+    listed = [h for h in holes if "meanwhile" in h]
+    listed.sort(key=lambda h: (h["meanwhile"].get("in_fact") != "not so",
+                               order.index(_meanwhile_state(h["meanwhile"]))))
+    return [dict({"hole": names[h["key"]], "to": h["for_whom"]},
+                 **{f: h["meanwhile"].get(f) for f in ("what_stands", "kept_by", "ground", "in_fact")})
+            for h in listed]
 
 
 def _due(holes, names, standings):
@@ -273,6 +305,19 @@ def _due(holes, names, standings):
     return [r for _, r in sorted(rows, key=lambda x: x[0])]
 
 
+def _meanwhile_words(m):
+    if m["what_stands"] is None:
+        return "not worked out" if m["in_fact"] is None else "nothing held says what stands"
+    parts = [m["what_stands"]]
+    if m["kept_by"] is not None:
+        parts.append("%skept so by %s" % ("" if m["in_fact"] == "so" else "to be ", m["kept_by"]))
+    parts.append(m["ground"])
+    if m["ground"] != form.BARE_FACT:
+        parts.append({"so": "so in fact", "not so": "not so in fact",
+                      "not known": "the case does not say whether it does"}[m["in_fact"]])
+    return "; ".join(parts)
+
+
 def _holes(n):
     return "1 hole" if n == 1 else "%d holes" % n
 
@@ -286,6 +331,8 @@ def readiness_text(hole_set, ledger=None, since=0, at=None, on=None):
              "Limit notices: %d. Not mapped: %d." % (c["limit notices"], c["not mapped"])]
     if "in time" in c:
         lines.append("Holes in time: %s." % "; ".join("%s %d" % (k, n) for k, n in c["in time"].items()))
+    if "meanwhile" in c:
+        lines.append("What stands meanwhile: %s." % "; ".join("%s %d" % (k, n) for k, n in c["meanwhile"].items()))
     lines.append("")
     for row in r["questions"]:
         lines.append("%s: %s" % (row["stands"][0].upper() + row["stands"][1:], row["question"]))
@@ -304,6 +351,10 @@ def readiness_text(hole_set, ledger=None, since=0, at=None, on=None):
         for d in r["due"]:
             lines.append("- %s, from the %s, by %s (%s; at the close it %s)." % (
                 d["hole"], d["to"], d["until"], d["stands"], d["at close"]))
+    if r.get("meanwhile"):
+        lines += ["", "What stands while each is open:"]
+        for m in r["meanwhile"]:
+            lines.append(words.stop("- %s, from the %s: %s" % (m["hole"], m["to"], _meanwhile_words(m))))
     if r["trail"]:
         lines.append("")
     for t in r["trail"]:

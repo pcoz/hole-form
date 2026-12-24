@@ -192,6 +192,9 @@
      "minLength": 1,
      "type": "string"
     },
+    "meanwhile": {
+     "$ref": "#/$defs/meanwhile"
+    },
     "owner": {
      "anyOf": [
       {
@@ -348,6 +351,9 @@
     },
     "kind": {
      "const": "clash"
+    },
+    "meanwhile": {
+     "$ref": "#/$defs/meanwhile"
     },
     "members": {
      "items": {
@@ -973,6 +979,9 @@
     "kind": {
      "const": "missing computation"
     },
+    "meanwhile": {
+     "$ref": "#/$defs/meanwhile"
+    },
     "needed_by": {
      "anyOf": [
       {
@@ -1245,6 +1254,9 @@
     },
     "may_be_unknown": {
      "const": true
+    },
+    "meanwhile": {
+     "$ref": "#/$defs/meanwhile"
     },
     "needed_by": {
      "anyOf": [
@@ -1579,6 +1591,9 @@
     },
     "kind": {
      "const": "missing rule"
+    },
+    "meanwhile": {
+     "$ref": "#/$defs/meanwhile"
     },
     "needed_by": {
      "anyOf": [
@@ -2047,6 +2062,633 @@
     "blocks"
    ],
    "type": "object"
+  },
+  "meanwhile": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "what",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ground": {
+       "const": "stated rule"
+      },
+      "in_fact": {
+       "enum": [
+        "so",
+        "not known"
+       ]
+      },
+      "instead": {
+       "type": "null"
+      },
+      "kept_by": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rests_on": {
+       "items": {
+        "anyOf": [
+         {
+          "additionalProperties": false,
+          "properties": {
+           "number": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "minLength": 1,
+              "type": "string"
+             }
+            ]
+           },
+           "piece": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "what": {
+            "const": "statement"
+           }
+          },
+          "required": [
+           "what",
+           "piece",
+           "number",
+           "text"
+          ],
+          "type": "object"
+         },
+         {
+          "additionalProperties": false,
+          "properties": {
+           "number": {
+            "anyOf": [
+             {
+              "anyOf": [
+               {
+                "type": "integer"
+               },
+               {
+                "minLength": 1,
+                "type": "string"
+               }
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "piece": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "what": {
+            "const": "particular"
+           }
+          },
+          "required": [
+           "what",
+           "piece",
+           "number",
+           "text"
+          ],
+          "type": "object"
+         }
+        ]
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "what_stands": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "what",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ground": {
+       "const": "stated rule"
+      },
+      "in_fact": {
+       "const": "not so"
+      },
+      "instead": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "kept_by": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rests_on": {
+       "items": {
+        "anyOf": [
+         {
+          "additionalProperties": false,
+          "properties": {
+           "number": {
+            "anyOf": [
+             {
+              "type": "integer"
+             },
+             {
+              "minLength": 1,
+              "type": "string"
+             }
+            ]
+           },
+           "piece": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "what": {
+            "const": "statement"
+           }
+          },
+          "required": [
+           "what",
+           "piece",
+           "number",
+           "text"
+          ],
+          "type": "object"
+         },
+         {
+          "additionalProperties": false,
+          "properties": {
+           "number": {
+            "anyOf": [
+             {
+              "anyOf": [
+               {
+                "type": "integer"
+               },
+               {
+                "minLength": 1,
+                "type": "string"
+               }
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "piece": {
+            "anyOf": [
+             {
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "text": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "what": {
+            "const": "particular"
+           }
+          },
+          "required": [
+           "what",
+           "piece",
+           "number",
+           "text"
+          ],
+          "type": "object"
+         }
+        ]
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "what_stands": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "what",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ground": {
+       "const": "general rule"
+      },
+      "in_fact": {
+       "enum": [
+        "so",
+        "not known"
+       ]
+      },
+      "instead": {
+       "type": "null"
+      },
+      "kept_by": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rests_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "number": {
+          "anyOf": [
+           {
+            "type": "integer"
+           },
+           {
+            "minLength": 1,
+            "type": "string"
+           }
+          ]
+         },
+         "piece": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "text": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "const": "statement"
+         }
+        },
+        "required": [
+         "what",
+         "piece",
+         "number",
+         "text"
+        ],
+        "type": "object"
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "what_stands": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "what",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ground": {
+       "const": "general rule"
+      },
+      "in_fact": {
+       "const": "not so"
+      },
+      "instead": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "kept_by": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rests_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "number": {
+          "anyOf": [
+           {
+            "type": "integer"
+           },
+           {
+            "minLength": 1,
+            "type": "string"
+           }
+          ]
+         },
+         "piece": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "text": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "const": "statement"
+         }
+        },
+        "required": [
+         "what",
+         "piece",
+         "number",
+         "text"
+        ],
+        "type": "object"
+       },
+       "minItems": 1,
+       "type": "array"
+      },
+      "what_stands": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "what": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "what",
+         "value"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ground": {
+       "const": "bare fact"
+      },
+      "in_fact": {
+       "const": "so"
+      },
+      "instead": {
+       "type": "null"
+      },
+      "kept_by": {
+       "anyOf": [
+        {
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rests_on": {
+       "maxItems": 0,
+       "type": "array"
+      },
+      "what_stands": {
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "bears_on": {
+       "maxItems": 0,
+       "type": "array"
+      },
+      "ground": {
+       "type": "null"
+      },
+      "in_fact": {
+       "const": "not known"
+      },
+      "instead": {
+       "type": "null"
+      },
+      "kept_by": {
+       "type": "null"
+      },
+      "rests_on": {
+       "maxItems": 0,
+       "type": "array"
+      },
+      "what_stands": {
+       "type": "null"
+      }
+     },
+     "required": [
+      "what_stands",
+      "kept_by",
+      "ground",
+      "rests_on",
+      "in_fact",
+      "instead",
+      "bears_on"
+     ],
+     "type": "object"
+    },
+    {
+     "$ref": "#/$defs/not_worked_out"
+    }
+   ]
   },
   "not_worked_out": {
    "additionalProperties": false,

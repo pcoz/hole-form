@@ -86,7 +86,7 @@ class Specification(unittest.TestCase):
         self.assertStates("5.1 Host interface", "A choice has no row")
         self.assertStates("5.3 Sentences", "| choice | decider |", "A paragraph to another addressee gains the span "
                                                                      "only")
-        self.assertStates("9.2 Missing facts and missing rules", 'settle="answered", time=None)`', "on no other hole")
+        self.assertStates("9.2 Missing facts and missing rules", 'settle="answered", time=None', "on no other hole")
         self.assertStates("7.2 Layout", "times.py")
         self.assertStates("7.4 Scope", "`shown_by` and `time` on a hole", "a kind of hole for an act")
 

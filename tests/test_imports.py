@@ -5,9 +5,9 @@ that uses the package, or any field of such an engine's own output (specificatio
 
 The forbidden names are held below as sha256 digests of their lower-case spelling, so that this file, which is itself
 one of the files read, does not carry them. They are the names of two engines that use the package, the fields,
-states, files and objects of their own output, and none of the words the form itself uses (such as said, kind or
-inputs), which could not be forbidden. Every file under holeform/ and tests/ is read: modules, tests, fixtures and
-the schema. A word matches when a token of the file, in lower case, is one of the names; tokens are runs of letters,
+states, files and objects of their own output, and none of the words the form itself uses (such as said, kind,
+inputs or rests_on), which could not be forbidden. Every file under holeform/ and tests/ is read: modules, tests,
+fixtures and the schema. A word matches when a token of the file, in lower case, is one of the names; tokens are runs of letters,
 digits and underscores, and also runs that include hyphens.
 """
 import ast
@@ -81,7 +81,6 @@ DIGESTS = {
     "1f58b9145b24d108d7ac38887338b3ea3229833b9c1e418250343f907bfd1047",
     "3a9537f48f8ff1c0b0751e9b6cf9024ccbb669629db1ac0ea2c257b69f2f3777",
     "16fabadf61106ab9f27bb7cfa6a532f06b6223fc5fd66c4b9806b1987fed875d",
-    "e69b7bb96b56c5a89a3b4d293a593537401c8fc6e59103fa61b67a686d1fafd2",
     "72c5ab8e6ccba577efada39ce121524b1bd5f319b97034dc2dad51b74ba89ee6",
     "295af2c55c713f23dc99ef57f9a4737d9c6e5439c051bbccc0c0b5f216cdf7e9",
     "364184b466b01b2e931930225fb356a48c19af6a697ecc009481d6ef63a9535a",
@@ -153,7 +152,7 @@ class Imports(unittest.TestCase):
                     self.assertIn(node.module.split(".")[0], sys.stdlib_module_names, p.name)
 
     def test_no_file_names_another_system_or_its_fields(self):
-        self.assertEqual(78, len(DIGESTS))
+        self.assertEqual(77, len(DIGESTS))
         files = _files(PACKAGE) + _files(TESTS)
         self.assertGreater(len(files), 30)
         for p in files:

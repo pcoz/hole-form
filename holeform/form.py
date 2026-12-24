@@ -83,9 +83,15 @@ MEMBER_IDENTITY = ("what", "piece", "number", "text")
 # Fields a hole of a kind may carry or leave out (specifications 16 and 1.10). A hole without them validates, and has
 # the bytes, key and sentences it would have had before they existed. shown_by holds the cases that show the hole,
 # each with the outcome the decision function gave for it; time holds the span in which a filling is wanted, the time
-# the fact asked for is true of, and how long a filling stays good.
-OPTIONAL_FIELDS = {"missing fact": ("shown_by", "time"), "missing rule": ("shown_by", "time"),
-                   "missing computation": ("time",), "clash": ("time",), "choice": ("time",)}
+# the fact asked for is true of, and how long a filling stays good; meanwhile holds what stands while the hole is open
+# (specification 1.11), on a hole of any kind.
+OPTIONAL_FIELDS = {"missing fact": ("shown_by", "time", "meanwhile"), "missing rule": ("shown_by", "time", "meanwhile"),
+                   "missing computation": ("time", "meanwhile"), "clash": ("time", "meanwhile"),
+                   "choice": ("time", "meanwhile")}
+MEANWHILE_FIELDS = ("what_stands", "kept_by", "ground", "rests_on", "in_fact", "instead", "bears_on")
+STATED_RULE, GENERAL_RULE, BARE_FACT = GROUNDS = ("stated rule", "general rule", "bare fact")
+IN_FACT = ("so", "not so", "not known")
+RESTS_ON_WHAT = ("statement", "particular")
 CASE_FIELDS = ("question", "facts", "outcome", "holds")
 LIMIT_FIELDS = ("form", "limit", "how_far", "remains", "next_steps", "threshold", "ends", "width", "blocks")
 SET_FIELDS = ("form", "of", "holes", "ways", "limits", "not_mapped", "complete", "engine")
@@ -363,6 +369,10 @@ def _limit_inside(obj):
     return False
 
 
+LIMIT_INSIDE = ("The hole carries a limit notice inside it. A hole says that the engine finished looking, and a limit "
+                "that was reached is reported in a limit notice of the set")
+
+
 def _value_or_nwo(c, h, field, kind):
     """True when the field holds a value to check further; checks a not-worked-out value in place."""
     v = h[field]
@@ -373,20 +383,24 @@ def _value_or_nwo(c, h, field, kind):
         if field not in MAY_BE_NOT_WORKED_OUT[kind]:
             c.fault("The field %s of a %s must be given and cannot be not worked out" % (field, kind))
             return False
-        reason = v[NOT_WORKED_OUT]
-        if isinstance(reason, dict) and reason.get("form") == LIMIT:
-            c.fault("The field %s gives a limit notice as its reason. A hole says that the engine finished looking, "
-                    "and a limit that was reached is reported in a limit notice of the set" % field)
-        elif not isinstance(reason, str):
-            c.fault("The field %s is not worked out, and its reason is not a string" % field)
-        elif not reason.strip():
-            c.fault("The field %s is not worked out and its reason is empty" % field)
-        elif STOPPED.search(reason):
-            c.fault("The field %s gives a limit that was reached as its reason (%s). A hole says that the engine "
-                    "finished looking, and a limit that was reached is reported in a limit notice" % (
-                        field, json.dumps(reason, ensure_ascii=False)))
+        _reason(c, v[NOT_WORKED_OUT], field)
         return False
     return True
+
+
+def _reason(c, reason, field):
+    """The reason for which a field is not worked out (specification 1.6): words that name no limit reached."""
+    if isinstance(reason, dict) and reason.get("form") == LIMIT:
+        c.fault("The field %s gives a limit notice as its reason. A hole says that the engine finished looking, "
+                "and a limit that was reached is reported in a limit notice of the set" % field)
+    elif not isinstance(reason, str):
+        c.fault("The field %s is not worked out, and its reason is not a string" % field)
+    elif not reason.strip():
+        c.fault("The field %s is not worked out and its reason is empty" % field)
+    elif STOPPED.search(reason):
+        c.fault("The field %s gives a limit that was reached as its reason (%s). A hole says that the engine "
+                "finished looking, and a limit that was reached is reported in a limit notice" % (
+                    field, json.dumps(reason, ensure_ascii=False)))
 
 
 def _statement_ref(c, r, where, pieces, empty_ok=False):
@@ -518,6 +532,8 @@ def _common(c, h, computed):
                 c.string(h["said"][a], "the sentence said to the %s" % a)
     if "time" in h:
         _time(c, h)
+    if "meanwhile" in h:
+        _meanwhile(c, h["meanwhile"], _pieces(h))
     return True
 
 
@@ -644,6 +660,101 @@ def _time(c, h):
     if len(kinds) > 1:
         c.fault("The field time writes its instants in two notations, a date and a date with a time; every instant "
                 "of one hole is in one notation")
+
+
+def _one_of(c, v, member, values):
+    """Whether v is one of the values a member of the field meanwhile takes."""
+    if isinstance(v, str) and v in values:
+        return True
+    c.fault("The %s is %s. It is one of %s" % (member, json.dumps(v, ensure_ascii=False),
+                                               words.join([words.q(x) for x in values])))
+    return False
+
+
+def _rests_on(c, v, pieces):
+    """What the ground of the field meanwhile is given by: statements, and particulars of the case, each named once."""
+    if not c.lst(v, "the rests_on of the field meanwhile"):
+        return False
+    ok, seen = True, set()
+    for i, r in enumerate(v):
+        w = "the reference rests_on[%d] of the field meanwhile" % i
+        if not c.obj(r, w, MEMBER_IDENTITY) or not _one_of(c, r["what"], "what of %s" % w, RESTS_ON_WHAT):
+            ok = False
+            continue
+        if r["what"] == "statement":
+            if not _statement_ref(c, {f: r[f] for f in ("piece", "number", "text")}, w, pieces):
+                ok = False
+                continue
+            name = (r["piece"], _number_key(r["number"]))
+        else:
+            if not _member(c, dict(r, owner=None, source=None, firmness=None), w, pieces):
+                ok = False
+                continue
+            name = _canon(r)
+        if name in seen:
+            c.fault("The field meanwhile names %s twice among what it rests on" % (
+                "statement %s of %s" % (r["number"], r["piece"]) if r["what"] == "statement" else words.member(r)))
+            ok = False
+        seen.add(name)
+    return ok
+
+
+def _meanwhile(c, m, pieces):
+    """The field meanwhile (specification 1.11). It is not told the kind of the hole, and is the same for every kind."""
+    if isinstance(m, dict) and NOT_WORKED_OUT in m:
+        if set(m) != {NOT_WORKED_OUT}:
+            c.fault("The field meanwhile is not worked out but carries other fields beside its reason")
+        else:
+            _reason(c, m[NOT_WORKED_OUT], "meanwhile")
+        return
+    if not c.obj(m, "the field meanwhile", MEANWHILE_FIELDS):
+        return
+    ok = all([c.opt_string(m[f], "the %s of the field meanwhile" % f) for f in ("what_stands", "kept_by", "instead")])
+    ok = (m["ground"] is None or _one_of(c, m["ground"], "ground of the field meanwhile", GROUNDS)) and ok
+    ok = _one_of(c, m["in_fact"], "in_fact of the field meanwhile", IN_FACT) and ok
+    ok = _rests_on(c, m["rests_on"], pieces) and ok
+    ok = _bears_on(c, m["bears_on"], "the field meanwhile") and ok
+    if not ok:
+        return      # how the members stand to one another is checked only where each is well formed
+    stands, ground, rests, in_fact = m["what_stands"], m["ground"], m["rests_on"], m["in_fact"]
+    if stands is None and ground is not None:
+        c.fault("The field meanwhile gives a ground and does not say what stands")
+    elif stands is None:
+        if in_fact != "not known" or rests or m["bears_on"] or m["kept_by"] is not None or m["instead"] is not None:
+            c.fault("The field meanwhile says that nothing held says what stands, and then says something of it")
+    elif ground is None:
+        c.fault('The field meanwhile says what stands and gives no ground. Where no statement says that it is to '
+                'stand, the ground is "bare fact"')
+    else:
+        if ground == BARE_FACT and rests:
+            c.fault("The field meanwhile stands on bare fact and names something it rests on. What a statement "
+                    "supports is a stated rule or a general rule")
+        if ground != BARE_FACT and not rests:
+            c.fault("The field meanwhile gives the ground %s and names nothing it rests on" % words.q(ground))
+        if ground == GENERAL_RULE and any(r["what"] == "particular" for r in rests):
+            c.fault("The field meanwhile gives a general rule that rests on a particular of the case. An order given "
+                    "in the case is a stated rule")
+        if ground == BARE_FACT and in_fact != "so":
+            c.fault("The field meanwhile stands on bare fact, and bare fact is what the case shows. Its in_fact is %s"
+                    % words.q(in_fact))
+        if m["instead"] is not None and in_fact != "not so":
+            c.fault('The field meanwhile gives instead without "not so"; it is given only where the case shows '
+                    'otherwise')
+
+
+def meanwhile_faults(meanwhile, pieces):
+    """The faults of a field meanwhile given alone, as sentences; empty when it is sound (specification 1.11).
+
+    For an engine that reports what stands meanwhile outside a hole. pieces is the list of the names of the pieces a
+    statement may be of; on a hole they are the pieces of its field in.
+    """
+    c = _Check("meanwhile", ())
+    _json_faults(meanwhile, "meanwhile", c.faults)
+    if not c.faults and _limit_inside(meanwhile):
+        c.fault(LIMIT_INSIDE)
+    if not c.faults:
+        _meanwhile(c, meanwhile, list(pieces))
+    return c.faults
 
 
 def _pieces(h):
@@ -996,6 +1107,22 @@ def _clash(c, h):
                 c.fault("The field also names the party already in for_whom")
 
 
+def _bears_on(c, v, where):
+    """What else the engine holds about a course or about what stands, as rows {"what", "value"}: carried, and not
+    interpreted."""
+    if not c.lst(v, "the bears_on of %s" % where):
+        return False
+    ok = True
+    for j, b in enumerate(v):
+        w = "bears_on[%d] of %s" % (j, where)
+        if c.obj(b, w, ("what", "value")):
+            ok = c.string(b["what"], "the what of %s" % w) and ok
+            ok = c.string(b["value"], "the value of %s" % w) and ok
+        else:
+            ok = False
+    return ok
+
+
 def _choice(c, h):
     """A choice (specification 1.9): more than one course is open in the case, the piece allows each, and the piece
     does not say which is to be taken."""
@@ -1016,12 +1143,7 @@ def _choice(c, h):
                 names.append(o["option"])
             c.string(o["text"], "the text of %s" % w)
             _rows(c, o["leads_to"], "the leads_to of %s" % w, qs)
-            if c.lst(o["bears_on"], "the bears_on of %s" % w):
-                for j, b in enumerate(o["bears_on"]):
-                    bw = "bears_on[%d] of %s" % (j, w)
-                    if c.obj(b, bw, ("what", "value")):
-                        c.string(b["what"], "the what of %s" % bw)
-                        c.string(b["value"], "the value of %s" % bw)
+            _bears_on(c, o["bears_on"], w)
         if len(set(names)) != len(names):
             c.fault("The field between names one option twice")
     if _value_or_nwo(c, h, "allowed_by", k):
@@ -1039,8 +1161,7 @@ def _hole_faults(h, internal, computed):
     if not isinstance(h, dict):
         return ["The hole is not an object."]
     if _limit_inside(h):
-        c.fault("The hole carries a limit notice inside it. A hole says that the engine finished looking, and a "
-                "limit that was reached is reported in a limit notice of the set")
+        c.fault(LIMIT_INSIDE)
     if not _common(c, h, computed):
         return c.faults
     {"missing fact": _fact, "missing computation": _computation, "missing rule": _rule,
@@ -1471,6 +1592,7 @@ def _field_schemas():
             "question": text, "facts": _s("object", additionalProperties=_s("string")), "outcome": text,
             "holds": text}, required=list(CASE_FIELDS), additionalProperties=False)),
         "time": {"$ref": "#/$defs/time"},
+        "meanwhile": {"$ref": "#/$defs/meanwhile"},
         "matter": text,
         "between": _s("array", minItems=2, items=_s("object", properties={
             "option": text, "text": text, "leads_to": {"anyOf": [{"$ref": "#/$defs/rows"}, _nwo_schema()]},
@@ -1522,6 +1644,39 @@ def _time_schemas():
     }
 
 
+def _meanwhile_schema():
+    """The schema of the field meanwhile (specification 1.11): one of its five shapes. form.validate() also checks
+    that a statement is of a piece of the hole's in and that nothing is named twice in rests_on."""
+    text = _s("string", minLength=1)
+    null = {"type": "null"}
+    opt_text = {"anyOf": [text, null]}
+    number = {"anyOf": [_s("integer"), text]}
+    empty = _s("array", maxItems=0)
+    row = _s("object", properties={"what": text, "value": text}, required=["what", "value"],
+             additionalProperties=False)
+    statement = _s("object", properties={"what": {"const": "statement"}, "piece": text, "number": number, "text": text},
+                   required=list(MEMBER_IDENTITY), additionalProperties=False)
+    particular = _s("object", properties={"what": {"const": "particular"}, "piece": opt_text,
+                                          "number": {"anyOf": [number, null]}, "text": text},
+                    required=list(MEMBER_IDENTITY), additionalProperties=False)
+
+    def shape(**props):
+        return _s("object", properties=props, required=list(MEANWHILE_FIELDS), additionalProperties=False)
+
+    def rule(ground, rests):
+        base = {"what_stands": text, "kept_by": opt_text, "ground": {"const": ground},
+                "rests_on": _s("array", minItems=1, items=rests), "bears_on": _s("array", items=row)}
+        return [shape(in_fact={"enum": ["so", "not known"]}, instead=null, **base),
+                shape(in_fact={"const": "not so"}, instead=opt_text, **base)]
+
+    return {"anyOf": rule(STATED_RULE, {"anyOf": [statement, particular]}) + rule(GENERAL_RULE, statement) + [
+        shape(what_stands=text, kept_by=opt_text, ground={"const": BARE_FACT}, rests_on=empty, in_fact={"const": "so"},
+              instead=null, bears_on=_s("array", items=row)),
+        shape(what_stands=null, kept_by=null, ground=null, rests_on=empty, in_fact={"const": "not known"},
+              instead=null, bears_on=empty),
+        _nwo_schema()]}
+
+
 def json_schema():
     """The form as a JSON Schema (Draft 2020-12): a hole of each kind, a limit notice and a hole set."""
     f = _field_schemas()
@@ -1540,6 +1695,7 @@ def json_schema():
                       required=["question", "stands"], additionalProperties=False),
     }
     defs.update(_time_schemas())
+    defs["meanwhile"] = _meanwhile_schema()
     for kind in KINDS:
         props = {}
         for name in COMMON + KIND_FIELDS[kind] + COMPUTED + OPTIONAL_FIELDS.get(kind, ()):

@@ -53,6 +53,7 @@ Five more apply to particular parts of the library.
 
   Where the declared thresholds mark every point at which the function's behaviour changes, the amounts tried are enough. The library cannot establish that for itself. A function that changes its answer at an amount nobody declared may be reported stable.
 - **A check does not establish truth.** An answer that fits its hole and conflicts with nothing can still be false.
+- **What stands meanwhile is what the engine reports.** The library carries what stands while a hole is open and the ground it is given. It does not find them, it never supplies one of its own, and it passes no judgement on them. "On bare fact" says that no statement looked at speaks of it, and does not say that no rule exists.
 - **Time is as of the moment the caller gives.** The library never reads the clock, so where a hole stands in time, and whether an answer has gone stale, is worked out at the moment passed in. A date and a date with a time are never compared, because the library does not decide where a day begins.
 - **The harness tests a function and does not isolate it.** A proposed function runs with the rights of the program that calls it, so code from a language model or any outside source should be reviewed before it is run.
 

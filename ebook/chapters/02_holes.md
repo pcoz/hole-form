@@ -22,7 +22,8 @@ In each of these the gap is *useful*. It tells the programmer what is wanted the
 - **which questions are waiting** for it;
 - **who is able to supply it**;
 - **how a proposed answer will be tested**;
-- where it matters, **by when it is wanted**, what follows if nothing comes, and how long an answer stays good.
+- where it matters, **by when it is wanted**, what follows if nothing comes, and how long an answer stays good;
+- where it is known, **what stands while it is open**, who keeps it so, and whether anyone ever said that it should.
 
 The table sets the two side by side.
 
