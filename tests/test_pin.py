@@ -7,7 +7,8 @@ The package, the tools and the releases are copied to a temporary folder, and ev
 files are never altered. The same checks are made on the library as an installed package, in a temporary folder that
 imitates site-packages, with the manifest under holeform_releases/ beside holeform/. Where the manifest of the package's release, releases/<release>.json, exists it is copied
 and checked as it stands; where it does not, the copy makes a release of the same name from the copied files with the
-copied make_release.py.
+copied make_release.py. The child processes that check a pin are started with -S, so that they cannot find a hole-form
+installed on the machine before the copy that the test made.
 """
 import hashlib
 import json
@@ -72,7 +73,7 @@ class Pin(unittest.TestCase):
                             encoding="utf-8")
 
     def check(self, **env):
-        return subprocess.run([sys.executable, "-B", str(CHECK_PIN), str(self.pin)], capture_output=True,
+        return subprocess.run([sys.executable, "-S", "-B", str(CHECK_PIN), str(self.pin)], capture_output=True,
                               cwd=str(self.tmp), env=support.python_env(**env), timeout=60)
 
     def assertFails(self, r, *words):
@@ -191,7 +192,7 @@ class InstalledPin(unittest.TestCase):
     def load(self, first="", where="len(sys.path)"):
         code = LOAD_SCRIPT % {"tools": str(support.ROOT / "tools"), "site": str(self.site), "pin": str(self.pin),
                               "first": first, "where": where}
-        r = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, cwd=str(self.tmp),
+        r = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", code], capture_output=True, cwd=str(self.tmp),
                            env=support.python_env(), timeout=60)
         self.assertEqual(0, r.returncode, r.stderr.decode("utf-8", "replace"))
         return json.loads(r.stdout.decode("utf-8"))
