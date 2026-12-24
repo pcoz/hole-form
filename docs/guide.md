@@ -328,6 +328,100 @@ In force: []
 
 The library records what a lapse settles and passes it on. The engine decides what follows. Passing a hole to another party when its span closes, and the capacity of the people asked, are not part of the format.
 
+### Time on a found hole
+
+`find.facts` takes an argument `time`, a mapping from the name of a declared fact to the field `time` of its hole. The finder puts it on the missing fact of that name and on no other. This is of use where a decision function already exists and the date by which one of its facts is wanted is known to the host. *Limitation:* the finder does not work the time out, and a time given for a fact that turns out not to matter appears nowhere, because that fact has no hole.
+
+**Question:** A loan needs a clear credit check and a signed form. The credit check is wanted by 5 March. Which of the two holes carries the date?
+
+```python
+from holeform import find, times
+
+QUESTION = "May the loan be paid out?"
+FACTS = [{"name": "the credit check is clear", "takes": "so or not so"},
+         {"name": "the form is signed", "takes": "so or not so"}]
+
+
+def pay_out(facts):
+    values = [facts.get(f["name"]) for f in FACTS]
+    if "not so" in values:
+        return "no"
+    return "yes" if values == ["so", "so"] else None
+
+
+wanted = {"from": None, "until": "2027-03-05", "at_close": "stays wanted", "if_unfilled": None}
+holes = find.facts(pay_out, FACTS, QUESTION, piece="loan-rules", case="loan 77",
+                   time={"the credit check is clear": {"wanted": wanted, "true_of": None, "good_for": None}})
+for hole in holes["holes"]:
+    until = hole["time"]["wanted"]["until"] if "time" in hole else "no date"
+    print("%s: %s, on 6 March %s" % (hole["thing"], until, times.standing(hole, "2027-03-06")))
+```
+
+It prints:
+
+```
+the credit check is clear: 2027-03-05, on 6 March late
+the form is signed: no date, on 6 March wanted
+```
+
+**Answer:** Only the credit check. On 6 March it is late, and the signed form is wanted with no date.
+
+### Comparing two instants
+
+`times.compare(a, b)` gives -1, 0 or 1 as `a` is before, at or after `b`. Two dates with times are compared as moments, whatever their offsets. This is of use to a host that has to tell which of two answers came first. *Limitation:* both instants have to be in one notation. A date and a date with a time are refused with `times.TimeError`.
+
+**Question:** An answer is wanted by 17:00 in Jerusalem, and one arrives at 15:30 in London. Is it in time?
+
+```python
+from holeform import times
+
+print(times.compare("2027-03-05T15:30:00Z", "2027-03-05T17:00:00+02:00"))
+try:
+    times.compare("2027-03-05", "2027-03-05T17:00:00+02:00")
+except times.TimeError as e:
+    print("Refused:", e)
+```
+
+It prints:
+
+```
+1
+Refused: The instants 2027-03-05 and 2027-03-05T17:00:00+02:00 are in two notations, a date and a date with a time, which are not compared.
+```
+
+**Answer:** No. The result 1 says that it came after the close, since 17:00 in Jerusalem is 15:00 in London. The second call shows a date refused beside a date with a time.
+
+### Reading an instant
+
+`times.parse(instant)` gives three things: the notation (`"date"` or `"date-time"`), a whole number that orders the instants of that notation, and its parts: the year, month and day, with the time and the offset where there is one. This is of use for sorting a list of instants or for refusing a wrong date on entry. *Limitation:* the numbers of the two notations are not on one scale, so a list that holds both is sorted within each notation.
+
+**Question:** Which of three dates typed by hand are real, and in what order do they fall?
+
+```python
+from holeform import times
+
+real = []
+for text in ("2027-03-05", "2027-02-30", "2027-02-28"):
+    try:
+        notation, number, parts = times.parse(text)
+        real.append((number, text))
+        print(text, notation, parts)
+    except times.TimeError as e:
+        print("Refused:", e)
+print("In order:", ", ".join(text for number, text in sorted(real)))
+```
+
+It prints:
+
+```
+2027-03-05 date (2027, 3, 5)
+Refused: The instant 2027-02-30 is not a real date.
+2027-02-28 date (2027, 2, 28)
+In order: 2027-02-28, 2027-03-05
+```
+
+**Answer:** Two are real, and 28 February falls before 5 March. 30 February is refused.
+
 ## Hole sets and limit notices
 
 An engine hands over its holes as a **hole set** (`"hole-set/1"`). A hole set covers either one answer (`"of": {"answer": question}`) or a piece and a list of questions (`"of": {"questions": [...]}`).
