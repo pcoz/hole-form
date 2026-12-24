@@ -25,18 +25,18 @@ KIND_FILES = {"missing fact": "fact-written-notice.json", "missing computation":
 
 def field(**changes):
     """A stated rule that the case shows kept, with the members given changed."""
-    out = {"what_stands": STANDS, "kept_by": "the agent", "ground": "stated rule", "rests_on": [S3], "in_fact": "so",
+    out = {"what_stands": STANDS, "kept_by": "the agent", "ground": "stated rule", "stated_in": [S3], "in_fact": "so",
            "instead": None, "bears_on": []}
     out.update(changes)
     return copy.deepcopy(out)
 
 
 def bare(**changes):
-    return field(**dict({"ground": "bare fact", "rests_on": []}, **changes))
+    return field(**dict({"ground": "bare fact", "stated_in": []}, **changes))
 
 
 def nothing(**changes):
-    return field(**dict({"what_stands": None, "kept_by": None, "ground": None, "rests_on": [],
+    return field(**dict({"what_stands": None, "kept_by": None, "ground": None, "stated_in": [],
                          "in_fact": "not known"}, **changes))
 
 
@@ -53,7 +53,7 @@ def well_formed():
             for kept in ("the agent", None):
                 for bears in ([], BEARS):
                     out.append(("%s, %s, %s, %s, %d" % (name, in_fact, instead, kept, len(bears)),
-                                field(ground=g, rests_on=rests, in_fact=in_fact, instead=instead, kept_by=kept,
+                                field(ground=g, stated_in=rests, in_fact=in_fact, instead=instead, kept_by=kept,
                                       bears_on=bears)))
     for kept in ("the agent", None):
         for bears in ([], BEARS):
@@ -91,35 +91,35 @@ def malformed():
         ("what stands and no ground", field(ground=None),
          ["The field meanwhile says what stands and gives no ground. Where no statement says that it is to stand, "
           'the ground is "bare fact".'], True),
-        ("bare fact that rests on something", bare(rests_on=[S3]),
+        ("bare fact that rests on something", bare(stated_in=[S3]),
          ["The field meanwhile stands on bare fact and names something it rests on. What a statement supports is a "
           "stated rule or a general rule."], True),
-        ("a stated rule that rests on nothing", field(rests_on=[]),
+        ("a stated rule that rests on nothing", field(stated_in=[]),
          ['The field meanwhile gives the ground "stated rule" and names nothing it rests on.'], True),
-        ("a general rule that rests on nothing", field(ground="general rule", rests_on=[]),
+        ("a general rule that rests on nothing", field(ground="general rule", stated_in=[]),
          ['The field meanwhile gives the ground "general rule" and names nothing it rests on.'], True),
-        ("a general rule that rests on a particular", field(ground="general rule", rests_on=[S5, ORDER]),
+        ("a general rule that rests on a particular", field(ground="general rule", stated_in=[S5, ORDER]),
          ["The field meanwhile gives a general rule that rests on a particular of the case. An order given in the "
           "case is a stated rule."], True),
-        ("a statement of a piece that is not in in", field(rests_on=[dict(S3, piece="tenancies")]),
-         ["The reference rests_on[0] of the field meanwhile names the piece tenancies, which is not in the hole's "
+        ("a statement of a piece that is not in in", field(stated_in=[dict(S3, piece="tenancies")]),
+         ["The reference stated_in[0] of the field meanwhile names the piece tenancies, which is not in the hole's "
           "field in."], False),
-        ("a particular of a piece that is not in in", field(rests_on=[dict(ORDER, piece="tenancies")]),
-         ["The reference rests_on[0] of the field meanwhile names the piece tenancies, which is not in the hole's "
+        ("a particular of a piece that is not in in", field(stated_in=[dict(ORDER, piece="tenancies")]),
+         ["The reference stated_in[0] of the field meanwhile names the piece tenancies, which is not in the hole's "
           "field in."], False),
-        ("a statement without its number", field(rests_on=[dict(S3, number=None)]),
-         ["The number of the reference rests_on[0] of the field meanwhile is not an integer or a non-empty string."],
+        ("a statement without its number", field(stated_in=[dict(S3, number=None)]),
+         ["The number of the reference stated_in[0] of the field meanwhile is not an integer or a non-empty string."],
          True),
-        ("a statement without its piece", field(rests_on=[dict(S3, piece=None)]),
-         ["The piece of the reference rests_on[0] of the field meanwhile is not a string."], True),
-        ("a reference to a report", field(rests_on=[dict(S3, what="report")]),
-         ['The what of the reference rests_on[0] of the field meanwhile is "report". It is one of "statement" and '
+        ("a statement without its piece", field(stated_in=[dict(S3, piece=None)]),
+         ["The piece of the reference stated_in[0] of the field meanwhile is not a string."], True),
+        ("a reference to a report", field(stated_in=[dict(S3, what="report")]),
+         ['The what of the reference stated_in[0] of the field meanwhile is "report". It is one of "statement" and '
           '"particular".'], True),
-        ("a reference with another member", field(rests_on=[dict(S3, owner="Dana Levi")]),
-         ["The reference rests_on[0] of the field meanwhile has a field owner that the form does not have."], True),
-        ("a statement named twice", field(rests_on=[S3, S3]),
+        ("a reference with another member", field(stated_in=[dict(S3, owner="Dana Levi")]),
+         ["The reference stated_in[0] of the field meanwhile has a field owner that the form does not have."], True),
+        ("a statement named twice", field(stated_in=[S3, S3]),
          ["The field meanwhile names statement 3 of deposits twice among what it rests on."], False),
-        ("a particular named twice", field(rests_on=[ORDER, S3, ORDER]),
+        ("a particular named twice", field(stated_in=[ORDER, S3, ORDER]),
          ['The field meanwhile names the particular "Hold the deposit until the report comes." twice among what it '
           "rests on."], False),
         ("bare fact that the case shows otherwise", bare(in_fact="not so"),
@@ -132,7 +132,7 @@ def malformed():
         ("nothing held, and kept by someone", nothing(kept_by="the agent"), [NOTHING], True),
         ("nothing held, and something instead", nothing(instead=INSTEAD), [NOTHING], True),
         ("nothing held, and something held about it", nothing(bears_on=BEARS), [NOTHING], True),
-        ("nothing held, and something it rests on", nothing(rests_on=[S3]), [NOTHING], True),
+        ("nothing held, and something it rests on", nothing(stated_in=[S3]), [NOTHING], True),
         ("instead where the case shows it", field(instead=INSTEAD),
          ['The field meanwhile gives instead without "not so"; it is given only where the case shows otherwise.'],
          True),
@@ -151,7 +151,7 @@ def malformed():
         ("an empty kept_by", field(kept_by=""), ["The kept_by of the field meanwhile is an empty string."], True),
         ("an empty instead", field(in_fact="not so", instead=""),
          ["The instead of the field meanwhile is an empty string."], True),
-        ("a rests_on that is no list", field(rests_on=S3), ["The rests_on of the field meanwhile is not a list."],
+        ("a stated_in that is no list", field(stated_in=S3), ["The stated_in of the field meanwhile is not a list."],
          True),
         ("a bears_on that is no list", field(bears_on="the sum"),
          ["The bears_on of the field meanwhile is not a list."], True),

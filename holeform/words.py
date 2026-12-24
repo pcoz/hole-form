@@ -581,7 +581,7 @@ def _no_statement(pieces):
 
 def _by(m):
     """The sentence of the rule on which what stands rests."""
-    refs = m["rests_on"]
+    refs = m["stated_in"]
     if m["ground"] == "stated rule":
         return "It is to stand by %s" % join([member(r) for r in refs])
     return "No statement speaks of this by name. It is to stand by %s, which %s it as one of a kind: %s" % (
@@ -589,14 +589,19 @@ def _by(m):
         "covers" if len(refs) == 1 else "cover", join([q(r["text"]) for r in refs]))
 
 
-def _stands_until(time):
-    """The sentence on when what stands ends, from the span of the hole's time."""
+def _stands_until(time, in_fact):
+    """The sentence on when what stands ends, from the span of the hole's time. It says that a thing stands only
+    where the case shows it; otherwise it says that this is to stand, as the opening sentence does."""
     w = (time or {}).get("wanted")
+    tail = ", and the case shows that it does not" if in_fact == "not so" else ""
     if w is None or w["until"] is None:
-        return "No date is set, so it stands for as long as this is open"
+        return "No date is set, so it stands for as long as this is open" if in_fact == "so" else \
+            "No date is set, so this is to stand for as long as the matter is open" + tail
     if w["at_close"] == "stays wanted":
-        return "It goes on standing while the hole is late"
-    return "What stands ends when the hole lapses"
+        return "It goes on standing while the hole is late" if in_fact == "so" else \
+            "This is to stand while the hole is late as well" + tail
+    return "What stands ends when the hole lapses" if in_fact == "so" else \
+        "This is to stand until the hole lapses" + tail
 
 
 def meanwhile_said(meanwhile, own, time=None, pieces=()):
@@ -628,7 +633,7 @@ def meanwhile_said(meanwhile, own, time=None, pieces=()):
                  "not so": "The case shows otherwise%s" % (": %s" % m["instead"] if m["instead"] else "")}[m["in_fact"]]
     held = "Held about it: %s" % "; ".join("%s: %s" % (b["what"], b["value"]) for b in m["bears_on"]) \
         if m["bears_on"] else ""
-    return para(stands, kept, ground, shown, held, _stands_until(time))
+    return para(stands, kept, ground, shown, held, _stands_until(time, m["in_fact"]))
 
 
 def said_of(hole):

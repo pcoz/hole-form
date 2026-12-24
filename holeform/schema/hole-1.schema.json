@@ -2112,7 +2112,7 @@
         }
        ]
       },
-      "rests_on": {
+      "stated_in": {
        "items": {
         "anyOf": [
          {
@@ -2211,7 +2211,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"
@@ -2270,7 +2270,7 @@
         }
        ]
       },
-      "rests_on": {
+      "stated_in": {
        "items": {
         "anyOf": [
          {
@@ -2369,7 +2369,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"
@@ -2423,7 +2423,7 @@
         }
        ]
       },
-      "rests_on": {
+      "stated_in": {
        "items": {
         "additionalProperties": false,
         "properties": {
@@ -2470,7 +2470,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"
@@ -2529,7 +2529,7 @@
         }
        ]
       },
-      "rests_on": {
+      "stated_in": {
        "items": {
         "additionalProperties": false,
         "properties": {
@@ -2576,7 +2576,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"
@@ -2627,7 +2627,7 @@
         }
        ]
       },
-      "rests_on": {
+      "stated_in": {
        "maxItems": 0,
        "type": "array"
       },
@@ -2640,7 +2640,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"
@@ -2666,7 +2666,7 @@
       "kept_by": {
        "type": "null"
       },
-      "rests_on": {
+      "stated_in": {
        "maxItems": 0,
        "type": "array"
       },
@@ -2678,7 +2678,7 @@
       "what_stands",
       "kept_by",
       "ground",
-      "rests_on",
+      "stated_in",
       "in_fact",
       "instead",
       "bears_on"

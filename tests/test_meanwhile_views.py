@@ -18,7 +18,7 @@ from holeform import find, form, views
 THINGS = [
     ("the keys were handed back", M.field()),
     ("the meter was read", M.NOT_WORKED_OUT),
-    ("the garden was tidied", M.field(ground="general rule", rests_on=[M.S5], in_fact="not known")),
+    ("the garden was tidied", M.field(ground="general rule", stated_in=[M.S5], in_fact="not known")),
     ("the flat was left clean", M.bare()),
     ("the lock was changed", None),
     ("the bins were emptied", M.nothing()),
@@ -129,7 +129,7 @@ class FactsWithMeanwhile(unittest.TestCase):
 
     def test_the_field_is_put_on_that_fact_s_hole_and_on_no_other(self):
         f = M.field(what_stands="the parcel stays on the shelf", kept_by="the warehouse",
-                    rests_on=[dict(M.S3, piece="dispatch", text="A parcel not checked stays on the shelf.")])
+                    stated_in=[dict(M.S3, piece="dispatch", text="A parcel not checked stays on the shelf.")])
         given = {"the address is checked": f}
         kept = copy.deepcopy(given)
         plain = find.facts(V.send, V.FACTS, V.QUESTION, piece="dispatch")
@@ -150,7 +150,7 @@ class FactsWithMeanwhile(unittest.TestCase):
             self.assertIn("meanwhile", str(cm.exception))
         with self.assertRaises(form.FormError):
             find.facts(V.send, V.FACTS, V.QUESTION, piece="dispatch",
-                       meanwhile={"the address is checked": M.bare(rests_on=[M.S3])})
+                       meanwhile={"the address is checked": M.bare(stated_in=[M.S3])})
 
     def test_beside_time(self):
         t = T.time(T.wanted(until="2027-01-08"))

@@ -6,14 +6,14 @@
   "holeform/engine.py": "9f271ab796bcfa03a0312995c7c351bfda85f1374f6c566c05442cc8e589d187",
   "holeform/fill.py": "bfd9a96a751948b3802fc199caa9c1ea54add80cd05fad0e50544ba4640d7f86",
   "holeform/find.py": "a219e0dc4d69ea62945b1fd052b92b14e4b725bbc4108a3378381eb83b8c542e",
-  "holeform/form.py": "1427523af2002340f270780028699e7730775773302c66de6279491cff164272",
+  "holeform/form.py": "161406a67231d9227aa9293469e534f4edcb74237103d9986ba78077170ee151",
   "holeform/harness.py": "cb27f86b13ee36b510544d054f857bff2c2cb246458dbe2bf4619b9eef979b72",
   "holeform/record.py": "76110984d6e1e6e8c3eb3a061e3a4e2f3c3dee369c2f9d6b9baa7283185bafd6",
-  "holeform/schema/hole-1.schema.json": "3b869787b0125db4ef7fcbcf06998550476e496c0a93eb7ff146501564ce9bb5",
+  "holeform/schema/hole-1.schema.json": "ae4081fdc4d4f7035e09748c2719231e669a149b97288b2b17848b856a1a9c84",
   "holeform/search.py": "7ea3f244a5d4f8425da8f81b15a9033e2a551e17fc694c66cb2912bab6a8866f",
   "holeform/times.py": "555d7e88aa67e46b5fafe47f5487460504dc20a7977c067a464c5b1a46823a02",
   "holeform/views.py": "ac5fa45a2d6902a6d0e1d70550e4060e290eeb8a6b68af8bb1d2ad58e6e24ce1",
-  "holeform/words.py": "25aa4f3ff9be980c40d78853639ebbf6c69b87d2f3d9c06f01f3db82baf3a37e",
+  "holeform/words.py": "9aade62ee2c86fa1ed7e05bda75aea77fb5e4c097df614b7ed35438ef43ee887",
   "holeform/wrap.py": "c14fb414f4c12b48f4e81603cb533a4c434c9daeeac41687f478858f2e94c31d"
  },
  "release": "hole-form-1.8"

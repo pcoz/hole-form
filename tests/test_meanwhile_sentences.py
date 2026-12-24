@@ -22,6 +22,9 @@ ENDINGS = [
     (T.time(T.wanted(until=UNTIL)), "It goes on standing while the hole is late."),
     (T.time(T.wanted(until=UNTIL, at_close="lapses", if_unfilled=[])), "What stands ends when the hole lapses."),
 ]
+# Where the case does not show it standing, no sentence says that it stands.
+ENDINGS_TO = ["No date is set, so this is to stand for as long as the matter is open"] * 3 + [
+    "This is to stand while the hole is late as well", "This is to stand until the hole lapses"]
 IS = "While this is open, the agent holds the deposit. The agent keeps it so."
 IS_TO = "While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so."
 BY_3 = ('It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the '
@@ -43,12 +46,24 @@ class Words(unittest.TestCase):
     def test_a_rule_with_each_state_in_fact_and_each_ending(self):
         for ground, rests, by in (("stated rule", M.S3, BY_3), ("general rule", M.S5, BY_5)):
             for in_fact, instead, shown in IN_FACT:
-                f = M.field(ground=ground, rests_on=[rests], in_fact=in_fact, instead=instead)
+                f = M.field(ground=ground, stated_in=[rests], in_fact=in_fact, instead=instead)
                 stands = IS if in_fact == "so" else IS_TO
-                for t, ending in ENDINGS:
+                for (t, ending), to in zip(ENDINGS, ENDINGS_TO):
+                    if in_fact != "so":
+                        ending = to + (", and the case shows that it does not." if in_fact == "not so" else ".")
                     with self.subTest(ground=ground, in_fact=in_fact, ending=ending):
                         self.assertEqual(" ".join([stands, by, shown, ending]), said(f, t=t))
                         self.assertEqual(stands.split(". ")[0] + ".", said(f, own=False, t=t))
+
+    def test_no_sentence_says_that_a_thing_stands_which_the_case_does_not_show(self):
+        for name, f in M.well_formed():
+            if f.get("in_fact") not in ("not so", "not known") or f["what_stands"] is None:
+                continue
+            for t, _ in ENDINGS:
+                text = said(f, t=t)
+                with self.subTest(example=name, text=text):
+                    self.assertNotRegex(text, r"\b[Ii]t stands|goes on standing|What stands ends|keeps it so")
+                    self.assertEqual(f["in_fact"] == "not so", text.endswith("and the case shows that it does not."))
 
     def test_bare_fact(self):
         for t, ending in ENDINGS:
@@ -74,14 +89,14 @@ class Words(unittest.TestCase):
 
     def test_an_order_given_in_the_case_and_more_than_one_reference(self):
         self.assertIn('It is to stand by the particular "Hold the deposit until the report comes."',
-                      said(M.field(rests_on=[M.ORDER])))
+                      said(M.field(stated_in=[M.ORDER])))
         self.assertIn('It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent '
                       'holds the deposit." and the particular "Hold the deposit until the report comes."',
-                      said(M.field(rests_on=[M.S3, M.ORDER])))
+                      said(M.field(stated_in=[M.S3, M.ORDER])))
         self.assertIn("It is to stand by statement 5 of deposits and statement 3 of deposits, which cover it as one of "
                       'a kind: "While any matter about a deposit is not settled, the agent holds the deposit." and '
                       '"While the check-out report is missing, the agent holds the deposit."',
-                      said(M.field(ground="general rule", rests_on=[M.S5, M.S3])))
+                      said(M.field(ground="general rule", stated_in=[M.S5, M.S3])))
 
     def test_what_else_is_held_and_no_keeper(self):
         self.assertEqual("While this is open, the agent holds the deposit. No statement of deposits says that it is to "

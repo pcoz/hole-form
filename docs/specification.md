@@ -298,7 +298,7 @@ The lists inside a hole and a set are ordered as follows.
 | `members` of a clash | Members with a number first, then the piece's place in `in`, then statement number, then `what` in the order statement, particular, report, supposition, then text | The package |
 | `checks` | The order of the table in 3.2 | The package |
 | The ways of one question | By size, then by the order of their holes given above. The keys within a way follow the same order | The package |
-| `cases`, `inputs`, `thresholds`, `values`, and the `rests_on` and `bears_on` of `meanwhile` | The engine's order | The engine |
+| `cases`, `inputs`, `thresholds`, `values`, and the `stated_in` and `bears_on` of `meanwhile` | The engine's order | The engine |
 
 The same input produces the same bytes on every run and under every hash seed.
 
@@ -362,7 +362,7 @@ Where present, `meanwhile` is either `{"not worked out": reason}`, under the rul
 | `what_stands` | string or null | What stands while the hole is open, in the words of the piece or the case: "the agent holds the deposit". Null only where nothing held says what stands |
 | `kept_by` | string or null | Who keeps it so, where one is named |
 | `ground` | string or null | `"stated rule"`, `"general rule"` or `"bare fact"`. Null exactly where `what_stands` is null |
-| `rests_on` | list | What gives the ground. Each is `{"what": "statement" or "particular", "piece": string or null, "number": integer, string or null, "text": string}`, the reduced form of a clash's member (1.7). A statement is of a piece of the hole's `in`. A particular is an order given in the case. Each is named once. Empty for bare fact and where nothing is held, and not empty otherwise |
+| `stated_in` | list | The statements, or the orders given in the case, in which what is to stand is stated. Each is `{"what": "statement" or "particular", "piece": string or null, "number": integer, string or null, "text": string}`, the reduced form of a clash's member (1.7). A statement is of a piece of the hole's `in`. A particular is an order given in the case. Each is named once. Empty for bare fact and where nothing is held, and not empty otherwise |
 | `in_fact` | string | Whether the case shows it standing: `"so"`, `"not so"` or `"not known"` |
 | `instead` | string or null | What the case shows standing in its place. Given only with `"not so"`, and may be null there |
 | `bears_on` | list | What else the engine holds about what stands, as `{"what": string, "value": string}`: its cost, its harm, how fast the harm grows. The package carries these and does not interpret them. The list may be empty |
@@ -371,7 +371,7 @@ Where present, `meanwhile` is either `{"not worked out": reason}`, under the rul
 
 **The five shapes.** A well-formed field has one of these shapes, and any other is refused.
 
-| Shape | `what_stands` | `ground` | `rests_on` | `in_fact` |
+| Shape | `what_stands` | `ground` | `stated_in` | `in_fact` |
 |---|---|---|---|---|
 | A stated rule | given | `"stated rule"` | statements or particulars | any of the three |
 | A general rule | given | `"general rule"` | statements only | any of the three |
@@ -385,7 +385,7 @@ A meanwhile on bare fact reports what lies so and passes no judgement on it. It 
 
 **Endings.** What stands ends when the hole is settled. Where `time.wanted` gives an `until`, it goes on standing after the close of a hole that stays wanted, and ends with a hole that lapses. Where no date is set, it stands for as long as the hole is open. The time a filling is true of (`time.true_of`) says whether the fact was already so while the thing stood, so an engine should give it where that matters.
 
-The field is outside the hole's identity (1.7). It is never a filling: a hole that carries it is open, and a proposal goes through the same steps with it and without it. The orders of `rests_on` and `bears_on` are the engine's.
+The field is outside the hole's identity (1.7). It is never a filling: a hole that carries it is open, and a proposal goes through the same steps with it and without it. The orders of `stated_in` and `bears_on` are the engine's.
 
 `form.meanwhile_faults(meanwhile, pieces)` returns the faults of a field given alone, as sentences, for an engine that reports what stands meanwhile outside a hole. `pieces` is the list of the names of the pieces that a statement may be of. `words.meanwhile_said(meanwhile, own, time=None, pieces=())` returns its sentences (5.3).
 
@@ -734,9 +734,15 @@ A hole that carries `meanwhile` (1.11) gains its sentences at the end of each pa
 | Nothing held | `Nothing held says what stands while this is open: no statement of deposits speaks of it, and the case does not say.` |
 | Not worked out | `What stands while this is open is not worked out: reason.` |
 | `in_fact`, under a rule | `The case shows that it does stand so.`, `The case does not say whether it does stand so.`, or `The case shows otherwise: the landlord holds the deposit.` |
-| No `until` | `No date is set, so it stands for as long as this is open.` |
-| `"stays wanted"` | `It goes on standing while the hole is late.` |
-| `"lapses"` | `What stands ends when the hole lapses.` |
+| The case shows it standing, no `until` | `No date is set, so it stands for as long as this is open.` |
+| The same, `"stays wanted"` | `It goes on standing while the hole is late.` |
+| The same, `"lapses"` | `What stands ends when the hole lapses.` |
+| The case does not say, no `until` | `No date is set, so this is to stand for as long as the matter is open.` |
+| The same, `"stays wanted"` | `This is to stand while the hole is late as well.` |
+| The same, `"lapses"` | `This is to stand until the hole lapses.` |
+| The case shows otherwise | One of the last three, ending `, and the case shows that it does not.` |
+
+No sentence says that a thing stands where the case shows otherwise or does not say.
 
 On bare fact, and where nothing is held, the sentence speaks of the statements of the pieces in the hole's `in`. It never says that there is no rule, since a law or a contract outside those pieces may hold one. Where nothing is held or the field is not worked out, no sentence speaks of an ending. An addressee who is told only what stands is not told the reason or the pieces.
 

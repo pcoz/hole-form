@@ -37,7 +37,7 @@ class Refused(unittest.TestCase):
 
     def test_an_internal_string_is_refused(self):
         for f in (M.field(what_stands="mem#4 holds the deposit"), M.field(kept_by="slot:AB1C h0badc0de"),
-                  M.field(bears_on=[{"what": "mem#7", "value": "2"}]), M.field(rests_on=[dict(M.S3, text="mem#9")]),
+                  M.field(bears_on=[{"what": "mem#7", "value": "2"}]), M.field(stated_in=[dict(M.S3, text="mem#9")]),
                   {"not worked out": "mem#4 gave nothing"}):
             for kind in form.KINDS:
                 faults = M.refused(M.raw(kind, f), support.INTERNAL)

@@ -49,7 +49,7 @@ class Specification(unittest.TestCase):
         self.assertStates("1.1 Common fields", "optional field `meanwhile` (1.11)",
                           "| any kind carrying `meanwhile` | the whole field |")
         self.assertStates("1.7 Identity", "`meanwhile` is outside identity too")
-        self.assertStates("1.8 Ordering", "the `rests_on` and `bears_on` of `meanwhile`")
+        self.assertStates("1.8 Ordering", "the `stated_in` and `bears_on` of `meanwhile`")
         self.assertStates("4.1 Entries", "a copy of the hole's field as it stood", "No other entry carries it")
         self.assertStates("5.2 Readiness report", '`"not so in fact"`', "`next` is worked out as before",
                           "then nothing held, bare fact, general rule, stated rule and not worked out")
@@ -61,7 +61,7 @@ class Specification(unittest.TestCase):
         body = section(self.text, "5.3 Sentences")
         body = body[body.index("| Where | The sentence |"):body.index("On bare fact, and where nothing is held")]
         quoted = re.findall(r"`([A-Z][^`]*\.)`", body)
-        self.assertEqual(13, len(quoted))
+        self.assertEqual(16, len(quoted))
         given = []
         for t in (None, T.time(T.wanted(until="2027-01-08")),
                   T.time(T.wanted(until="2027-01-08", at_close="lapses", if_unfilled=[]))):

@@ -88,10 +88,10 @@ MEMBER_IDENTITY = ("what", "piece", "number", "text")
 OPTIONAL_FIELDS = {"missing fact": ("shown_by", "time", "meanwhile"), "missing rule": ("shown_by", "time", "meanwhile"),
                    "missing computation": ("time", "meanwhile"), "clash": ("time", "meanwhile"),
                    "choice": ("time", "meanwhile")}
-MEANWHILE_FIELDS = ("what_stands", "kept_by", "ground", "rests_on", "in_fact", "instead", "bears_on")
+MEANWHILE_FIELDS = ("what_stands", "kept_by", "ground", "stated_in", "in_fact", "instead", "bears_on")
 STATED_RULE, GENERAL_RULE, BARE_FACT = GROUNDS = ("stated rule", "general rule", "bare fact")
 IN_FACT = ("so", "not so", "not known")
-RESTS_ON_WHAT = ("statement", "particular")
+STATED_IN_WHAT = ("statement", "particular")
 CASE_FIELDS = ("question", "facts", "outcome", "holds")
 LIMIT_FIELDS = ("form", "limit", "how_far", "remains", "next_steps", "threshold", "ends", "width", "blocks")
 SET_FIELDS = ("form", "of", "holes", "ways", "limits", "not_mapped", "complete", "engine")
@@ -671,14 +671,14 @@ def _one_of(c, v, member, values):
     return False
 
 
-def _rests_on(c, v, pieces):
+def _stated_in(c, v, pieces):
     """What the ground of the field meanwhile is given by: statements, and particulars of the case, each named once."""
-    if not c.lst(v, "the rests_on of the field meanwhile"):
+    if not c.lst(v, "the stated_in of the field meanwhile"):
         return False
     ok, seen = True, set()
     for i, r in enumerate(v):
-        w = "the reference rests_on[%d] of the field meanwhile" % i
-        if not c.obj(r, w, MEMBER_IDENTITY) or not _one_of(c, r["what"], "what of %s" % w, RESTS_ON_WHAT):
+        w = "the reference stated_in[%d] of the field meanwhile" % i
+        if not c.obj(r, w, MEMBER_IDENTITY) or not _one_of(c, r["what"], "what of %s" % w, STATED_IN_WHAT):
             ok = False
             continue
         if r["what"] == "statement":
@@ -712,11 +712,11 @@ def _meanwhile(c, m, pieces):
     ok = all([c.opt_string(m[f], "the %s of the field meanwhile" % f) for f in ("what_stands", "kept_by", "instead")])
     ok = (m["ground"] is None or _one_of(c, m["ground"], "ground of the field meanwhile", GROUNDS)) and ok
     ok = _one_of(c, m["in_fact"], "in_fact of the field meanwhile", IN_FACT) and ok
-    ok = _rests_on(c, m["rests_on"], pieces) and ok
+    ok = _stated_in(c, m["stated_in"], pieces) and ok
     ok = _bears_on(c, m["bears_on"], "the field meanwhile") and ok
     if not ok:
         return      # how the members stand to one another is checked only where each is well formed
-    stands, ground, rests, in_fact = m["what_stands"], m["ground"], m["rests_on"], m["in_fact"]
+    stands, ground, rests, in_fact = m["what_stands"], m["ground"], m["stated_in"], m["in_fact"]
     if stands is None and ground is not None:
         c.fault("The field meanwhile gives a ground and does not say what stands")
     elif stands is None:
@@ -1646,7 +1646,7 @@ def _time_schemas():
 
 def _meanwhile_schema():
     """The schema of the field meanwhile (specification 1.11): one of its five shapes. form.validate() also checks
-    that a statement is of a piece of the hole's in and that nothing is named twice in rests_on."""
+    that a statement is of a piece of the hole's in and that nothing is named twice in stated_in."""
     text = _s("string", minLength=1)
     null = {"type": "null"}
     opt_text = {"anyOf": [text, null]}
@@ -1665,14 +1665,14 @@ def _meanwhile_schema():
 
     def rule(ground, rests):
         base = {"what_stands": text, "kept_by": opt_text, "ground": {"const": ground},
-                "rests_on": _s("array", minItems=1, items=rests), "bears_on": _s("array", items=row)}
+                "stated_in": _s("array", minItems=1, items=rests), "bears_on": _s("array", items=row)}
         return [shape(in_fact={"enum": ["so", "not known"]}, instead=null, **base),
                 shape(in_fact={"const": "not so"}, instead=opt_text, **base)]
 
     return {"anyOf": rule(STATED_RULE, {"anyOf": [statement, particular]}) + rule(GENERAL_RULE, statement) + [
-        shape(what_stands=text, kept_by=opt_text, ground={"const": BARE_FACT}, rests_on=empty, in_fact={"const": "so"},
+        shape(what_stands=text, kept_by=opt_text, ground={"const": BARE_FACT}, stated_in=empty, in_fact={"const": "so"},
               instead=null, bears_on=_s("array", items=row)),
-        shape(what_stands=null, kept_by=null, ground=null, rests_on=empty, in_fact={"const": "not known"},
+        shape(what_stands=null, kept_by=null, ground=null, stated_in=empty, in_fact={"const": "not known"},
               instead=null, bears_on=empty),
         _nwo_schema()]}
 

@@ -47,11 +47,11 @@ def flat(name, rules, **meanwhile):
                         RULES[1], name, "yes", "no", **meanwhile)
 
 
-NOTHING_HELD = {"what_stands": None, "kept_by": None, "ground": None, "rests_on": [], "in_fact": "not known",
+NOTHING_HELD = {"what_stands": None, "kept_by": None, "ground": None, "stated_in": [], "in_fact": "not known",
                 "instead": None, "bears_on": []}
 ON_BARE_FACT = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
-                "rests_on": [], "in_fact": "so", "instead": None, "bears_on": []}
-BY_A_RULE = dict(ON_BARE_FACT, ground="stated rule", rests_on=[dict(KEEPS, what="statement")])
+                "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []}
+BY_A_RULE = dict(ON_BARE_FACT, ground="stated rule", stated_in=[dict(KEEPS, what="statement")])
 DEPARTED_FROM = dict(BY_A_RULE, in_fact="not so", instead="the landlord holds the deposit")
 
 SILENT = piece("deposits", "1", RULES)             # the agency's statements, with nothing on who holds meanwhile
@@ -76,7 +76,7 @@ print()
 
 NO = [{"question": "May the pump run?", "outcome": "no", "holds": "always"}]
 RUNNING = {"what_stands": "the pump is running", "kept_by": "the pump controller", "ground": "bare fact",
-           "rests_on": [], "in_fact": "so", "instead": None,
+           "stated_in": [], "in_fact": "so", "instead": None,
            "bears_on": [{"what": "the tank", "value": "full in about 40 minutes at the present rate"}]}
 pump = missing_fact(
     "the water is below the top mark", "May the pump run?", piece("pump rules", "1", [PUMP]), PUMP, "tank 2", "yes",

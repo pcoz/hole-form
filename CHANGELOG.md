@@ -8,9 +8,9 @@ One addition to the format of a hole: what stands while it is open.
 
 In detail:
 
-- An optional field `meanwhile` on a hole of any kind, with `what_stands`, `kept_by`, `ground`, `rests_on`, `in_fact`, `instead` and `bears_on`, or not worked out with a reason. What is to stand is kept apart from whether the case shows it standing. There is a form for "nothing held", so that an engine that looked and found nothing can be told from one that does not look. The library never supplies a value of its own.
+- An optional field `meanwhile` on a hole of any kind, with `what_stands`, `kept_by`, `ground`, `stated_in`, `in_fact`, `instead` and `bears_on`, or not worked out with a reason. What is to stand is kept apart from whether the case shows it standing. There is a form for "nothing held", so that an engine that looked and found nothing can be told from one that does not look. The library never supplies a value of its own.
 - The field is outside a hole's identity, so no key changes when an engine starts to report it.
-- The hole's own addressee and the owner of the rules read what stands, its ground, whether the case shows it and when it ends. Any other addressee is told only what stands.
+- The hole's own addressee and the owner of the rules read what stands, its ground, whether the case shows it and when it ends. Any other addressee is told only what stands. No sentence says that a thing stands where the case shows otherwise or does not say.
 - Two new functions for a program that reports what stands outside a hole: `form.meanwhile_faults` checks the field alone, and `words.meanwhile_said` gives its sentences.
 - `views.readiness` and `views.readiness_text` count the holes by ground and list what stands, with what departs from its rule first. The next filling is worked out as before. `find.facts` takes `meanwhile` for the missing fact of a named fact.
 - The accepted and the lapsed entry of the ledger keep a copy of what stood. Ledgers written by 1.7 read and can be added to, and their lines keep their bytes.

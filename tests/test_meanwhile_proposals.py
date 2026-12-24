@@ -36,7 +36,7 @@ OFFERS = {
 
 
 SHAPES = [("a stated rule, not so in fact", M.field(in_fact="not so", instead=M.INSTEAD)),
-          ("a general rule", M.field(ground="general rule", rests_on=[M.S5])), ("bare fact", M.bare(bears_on=M.BEARS)),
+          ("a general rule", M.field(ground="general rule", stated_in=[M.S5])), ("bare fact", M.bare(bears_on=M.BEARS)),
           ("nothing held", M.nothing()), ("not worked out", M.NOT_WORKED_OUT)]
 
 

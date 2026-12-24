@@ -54,7 +54,7 @@ class Copies(unittest.TestCase):
         ledger = record.Ledger()
         n = ledger.append(entry="proposed", hole=h, when=WHEN, content={}, proposed_by=HOLDER)
         ledger.append(entry="accepted", filling=n, hole=h, when=WHEN, accepted_by={"confirmation": "not required"})
-        h["meanwhile"]["rests_on"].clear()
+        h["meanwhile"]["stated_in"].clear()
         self.assertEqual(M.field(), ledger.entries[1]["meanwhile"])
 
     def test_an_entry_of_a_hole_without_the_field_has_the_fields_it_had(self):

@@ -432,7 +432,7 @@ While a matter is open, something stands all the same. A deposit lies with someb
 | `what_stands` | What stands, in words: "the agent holds the deposit" |
 | `kept_by` | Who keeps it so, or `null` |
 | `ground` | `"stated rule"`: a statement speaks of this unknown by name, or an order was given in the case. `"general rule"`: a statement covers it as one of a kind. `"bare fact"`: the case shows it, and no statement says that it should |
-| `rests_on` | The statements, or the orders of the case, that give the ground. Empty for bare fact |
+| `stated_in` | The statements, or the orders of the case, in which what is to stand is stated. Empty for bare fact |
 | `in_fact` | Whether the case shows it standing: `"so"`, `"not so"` or `"not known"` |
 | `instead` | With `"not so"`, what the case shows in its place, or `null` |
 | `bears_on` | What else is held about it, such as a cost or a harm, as `{"what", "value"}` |
@@ -461,7 +461,7 @@ hole = form.finish({
     "unit": None, "needed_by": [], "each_value": [],
     "may_be_unknown": True, "standing_wanted": [],
     "meanwhile": {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "bare fact",
-                  "rests_on": [], "in_fact": "so", "instead": None, "bears_on": []},
+                  "stated_in": [], "in_fact": "so", "instead": None, "bears_on": []},
 })
 for who in ("holder of the case", "owner", "developer"):
     print("To the %s: %s" % (who, hole["said"][who]))
@@ -487,9 +487,9 @@ To the developer: This asks nothing of you. The holder of the case has been aske
 from holeform import form
 
 meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
-             "rests_on": [], "in_fact": "not known", "instead": None, "bears_on": []}
+             "stated_in": [], "in_fact": "not known", "instead": None, "bears_on": []}
 print(form.meanwhile_faults(meanwhile, ["deposits"]))
-meanwhile["rests_on"] = [{"what": "statement", "piece": "deposits", "number": 3,
+meanwhile["stated_in"] = [{"what": "statement", "piece": "deposits", "number": 3,
                           "text": "While the check-out report is missing, the agent holds the deposit."}]
 print(form.meanwhile_faults(meanwhile, ["deposits"]))
 ```
@@ -513,7 +513,7 @@ It prints:
 from holeform import words
 
 meanwhile = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
-             "rests_on": [{"what": "statement", "piece": "deposits", "number": 3,
+             "stated_in": [{"what": "statement", "piece": "deposits", "number": 3,
                            "text": "While the check-out report is missing, the agent holds the deposit."}],
              "in_fact": "not so", "instead": "the landlord holds the deposit", "bears_on": []}
 time = {"wanted": {"from": None, "until": "2027-03-05", "at_close": "stays wanted", "if_unfilled": None},
@@ -525,11 +525,11 @@ print("Anyone else:", words.meanwhile_said(meanwhile, False, time, ["deposits"])
 It prints:
 
 ```
-The owner: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. It goes on standing while the hole is late.
+The owner: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. This is to stand while the hole is late as well, and the case shows that it does not.
 Anyone else: While this is open, this is to stand: the agent holds the deposit.
 ```
 
-**Answer:** The owner is told what is to stand, by which statement, and that the case shows otherwise. Anyone else is told only what is to stand.
+**Answer:** The owner is told what is to stand, by which statement and until when, and that the case shows otherwise. Anyone else is told only what is to stand.
 
 ### What stands on a found hole
 
@@ -553,7 +553,7 @@ def send(facts):
 
 
 on_the_shelf = {"what_stands": "the goods stay on the shelf", "kept_by": "the warehouse", "ground": "general rule",
-                "rests_on": [{"what": "statement", "piece": "dispatch", "number": 4,
+                "stated_in": [{"what": "statement", "piece": "dispatch", "number": 4,
                               "text": "Goods stay on the shelf while anything about their order is open."}],
                 "in_fact": "so", "instead": None, "bears_on": []}
 before = find.facts(send, FACTS, QUESTION, piece="dispatch", case="order 1042")
@@ -595,10 +595,10 @@ def deduct(facts):
 
 
 held = {"what_stands": "the agent holds the deposit", "kept_by": "the agent", "ground": "stated rule",
-        "rests_on": [{"what": "statement", "piece": "deposits", "number": 3,
+        "stated_in": [{"what": "statement", "piece": "deposits", "number": 3,
                       "text": "While the check-out report is missing, the agent holds the deposit."}],
         "in_fact": "so", "instead": None, "bears_on": []}
-letters = {"what_stands": "letters go to the flat", "kept_by": "the agent", "ground": "bare fact", "rests_on": [],
+letters = {"what_stands": "letters go to the flat", "kept_by": "the agent", "ground": "bare fact", "stated_in": [],
            "in_fact": "so", "instead": None, "bears_on": []}
 holes = find.facts(deduct, FACTS, QUESTION, piece="deposits", case="flat 9",
                    meanwhile={"the check-out report shows damage": held, "the tenant's new address is known": letters})
@@ -642,7 +642,7 @@ hole = form.finish({
              "true_of": None, "good_for": None},
     "meanwhile": {"what_stands": "the sum is held back from the merchant", "kept_by": "the card issuer",
                   "ground": "stated rule",
-                  "rests_on": [{"what": "statement", "piece": "card disputes", "number": 2,
+                  "stated_in": [{"what": "statement", "piece": "card disputes", "number": 2,
                                 "text": "While a sale is in dispute, the sum is held back from the merchant."}],
                   "in_fact": "so", "instead": None, "bears_on": []},
 })
@@ -1621,7 +1621,7 @@ In flat 10
   the owner of the rules is told: While this is open, the agent holds the deposit. The agent keeps it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows that it does stand so. No date is set, so it stands for as long as this is open.
   the developer is told: While this is open, the agent holds the deposit.
 In flat 11
-  the owner of the rules is told: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. No date is set, so it stands for as long as this is open.
+  the owner of the rules is told: While this is open, this is to stand: the agent holds the deposit. The agent is to keep it so. It is to stand by statement 3 of deposits: "While the check-out report is missing, the agent holds the deposit." The case shows otherwise: the landlord holds the deposit. No date is set, so this is to stand for as long as the matter is open, and the case shows that it does not.
   the developer is told: While this is open, this is to stand: the agent holds the deposit.
 The hole of flat 9 has the key it has with nothing said of what stands: True.
 
@@ -1639,7 +1639,7 @@ A release manifest lists every file of `holeform/` with the sha256 of its bytes.
 A program that depends on a particular release can keep a pin: a small JSON file that names the release and the sha256 of its manifest, and optionally a folder that holds the library. For release hole-form-1.8 a pin reads:
 
 ```
-{"release": "hole-form-1.8", "release_sha256": "a976b8a6e05a3017a62201350f1c064fc27c9f5edbb7731def8e9dba205cf8c8", "home": "../hole-form"}
+{"release": "hole-form-1.8", "release_sha256": "71b24bd8824c44573c4f4502a3e5b6cea660fd1054891816c1900eab6e0d64f7", "home": "../hole-form"}
 ```
 
 The field `home` may be left out. A relative `home` is read from the folder that contains the pin file.
