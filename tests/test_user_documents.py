@@ -3,9 +3,10 @@
 The documents show how the additions of releases 1.7 and 1.8 are used: time in a hole, a choice between courses, and
 what stands meanwhile. Every program shown in the specification, the use cases, the book and the changelog runs and
 prints what is shown, character for character (test_examples.py does the same for the guide, the README and the
-quickstart). Each program in a folder of its own under examples/ prints what its page shows, and the index names every
-example. The examples in the docstrings hold. Each addition is shown in a program of the guide and in one of
-examples/, and every example in a document has its question before it and its answer after it.
+quickstart). Each program in a folder of its own under
+examples/ prints what its page shows, and the index names every example. The examples in the docstrings hold. Each
+addition is shown in a program of every document but the changelog, which points to the guide, and in the docstrings.
+Every example in a document has its question before it and its answer after it.
 """
 import doctest
 import importlib
@@ -24,9 +25,9 @@ EXAMPLES = ROOT / "examples"
 PAGES = ("time_in_a_hole", "choice_between_courses", "what_stands_meanwhile", "one_deposit")
 MODULES = ("times", "form", "words", "find", "record", "views", "fill")
 # Each document that test_examples.py does not run, with the number of programs in it.
-DOCUMENTS = {"docs/specification.md": 9, "docs/use-cases.md": 4, "CHANGELOG.md": 3,
+DOCUMENTS = {"docs/specification.md": 9, "docs/use-cases.md": 6, "CHANGELOG.md": 3,
              "ebook/chapters/04_passing_a_hole.md": 2,
-             "ebook/chapters/05_hard_coded_decisioning_and_workflow.md": 1}
+             "ebook/chapters/05_hard_coded_decisioning_and_workflow.md": 1, "ebook/chapters/07_the_library.md": 2}
 # Each addition, and what a program that shows it holds.
 ADDITIONS = {
     "a span": r'"until": "2027|span\("2027|wanted\("2027', "stays wanted": r'"stays wanted"', "lapses": r'"lapses"',
@@ -104,13 +105,38 @@ class Programs(unittest.TestCase):
 
 class Shown(unittest.TestCase):
 
-    def test_each_addition_is_shown_in_the_guide_and_in_an_example(self):
-        guide = "\n".join(b for lang, b, _, _ in blocks(text_of("docs/guide.md")) if lang in ("python", "json"))
-        programs = "\n".join(p.read_text(encoding="utf-8") for p in EXAMPLES.rglob("*.py"))
+    def test_each_addition_is_shown_in_every_document_and_in_an_example(self):
+        def programs(*names):
+            return "\n".join(b for n in names for lang, b, _, _ in blocks(text_of(n)) if lang in ("python", "json"))
+        book = sorted("ebook/chapters/" + p.name for p in (ROOT / "ebook" / "chapters").glob("*.md"))
+        shown = {"examples": "\n".join(p.read_text(encoding="utf-8") for p in EXAMPLES.rglob("*.py")),
+                 "the book": programs(*book)}
+        for n in ("README.md", "docs/quickstart.md", "docs/guide.md", "docs/use-cases.md", "docs/specification.md"):
+            shown[n] = programs(n)
         for name, pattern in ADDITIONS.items():
-            for where, code in (("the guide", guide), ("examples", programs)):
+            for where, code in shown.items():
                 with self.subTest(addition=name, where=where):
                     self.assertRegex(code, pattern)
+
+    def test_the_changelog_points_to_the_guide(self):
+        log = text_of("CHANGELOG.md")
+        for release, anchors in (("1.8", ("what-stands-meanwhile",)), ("1.7", ("time-in-a-hole", "making-a-choice"))):
+            entry = log.split("## %s\n" % release, 1)[1].split("\n## ", 1)[0]
+            for a in anchors:
+                self.assertIn("](docs/guide.md#%s)" % a, entry)
+
+    def test_help_shows_each_addition(self):
+        code = []
+        for name in MODULES:
+            for t in doctest.DocTestFinder().find(importlib.import_module("holeform." + name)):
+                code += [e.source for e in t.examples]
+        code = "".join(code)
+        # In a docstring of times the functions are called without the module's name.
+        own = {"times." + f: r"\b%s\(" % f for f in ("standing", "good_until", "later", "compare", "parse")}
+        own["nothing held"] = "ground=None"
+        for name, pattern in ADDITIONS.items():
+            with self.subTest(addition=name):
+                self.assertRegex(code, own.get(name, pattern))
 
     def test_the_readme_opens_with_a_program_for_each_addition(self):
         readme = text_of("README.md")

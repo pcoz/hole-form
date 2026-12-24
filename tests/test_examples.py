@@ -72,10 +72,10 @@ class Examples(unittest.TestCase):
         self.assertGreaterEqual(self.run_python_blocks(self.guide), 5)
 
     def test_the_readme_example_prints_what_the_readme_shows(self):
-        self.assertEqual(4, self.run_python_blocks(self.readme))
+        self.assertEqual(6, self.run_python_blocks(self.readme))
 
     def test_the_quickstart_prints_what_it_shows(self):
-        self.assertEqual(4, self.run_python_blocks(QUICKSTART.read_text(encoding="utf-8")))
+        self.assertEqual(6, self.run_python_blocks(QUICKSTART.read_text(encoding="utf-8")))
 
     def test_each_example_program_prints_its_page(self):
         names = re.findall(r"^`examples/(\w+)\.py` prints:$", self.guide, re.M)

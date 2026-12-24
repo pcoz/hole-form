@@ -200,6 +200,141 @@ Dana Levi, replace: needs nobody else
 
 **Answer:** A course that is not listed is not taken. A listed one from a program waits for the landlord. The landlord's own choice needs nobody else.
 
+## Going further with dates
+
+The program below puts the parts of time together. `true_of` asks about a moment, some day of a span or the whole of it. `Desk.offer(on=)` takes an answer on a day, and `views.readiness(on=)` lists what is due. `Ledger.expire` closes answers that have run out, and `Ledger.lapse` records that a hole's time passed. `times.later`, `times.compare` and `times.parse` work with dates from elsewhere. *Limitation:* you pass every day in, and a date is never compared with a date and time.
+
+**Question:** Three facts are asked about March: on its last day, on some day, and on every day. On 3 April, what is late, which answers count, and when do they run out?
+
+```python
+from holeform import fill, find, record, times, views
+
+MARCH = {"from": "2027-03-01", "until": "2027-03-31"}
+FACTS = {"the keys were handed back": {"at": "2027-03-31"}, "the meter was read": {"within": MARCH},
+         "the flat was insured": {"throughout": MARCH}}
+LATE = {"from": None, "until": "2027-04-02", "at_close": "stays wanted", "if_unfilled": None}
+LAPSES = {"from": None, "until": "2027-04-05", "at_close": "lapses", "if_unfilled": []}
+TIME = {name: {"wanted": LATE if name == "the meter was read" else LAPSES, "true_of": true_of,
+               "good_for": {"amount": "30", "unit": "day"}} for name, true_of in FACTS.items()}
+
+
+def settled(facts):
+    values = [facts.get(name) for name in FACTS]
+    return "no" if "not so" in values else "yes" if values == ["so"] * 3 else None
+
+
+class Engine:
+    def check_value(self, hole, value):
+        return {"closes": True, "clash": None}
+
+    def describe(self):
+        return {"name": "lettings", "version": "1", "internal_patterns": [], "statement_form": "words"}
+
+
+holes = find.facts(settled, [{"name": name, "takes": "so or not so"} for name in FACTS], "Is March settled?",
+                   piece="lettings", case="flat 9", time=TIME)
+for row in views.readiness(holes, on="2027-04-03")["due"]:
+    print("On 3 April, %s: %s" % (row["stands"], row["hole"].split(": ")[1]))
+
+ledger = record.Ledger()
+desk = fill.Desk(Engine(), ledger, isolate=False)
+for hole, days in zip(holes["holes"], ({"at": "2027-03-30"}, {"at": "2027-03-12"}, MARCH)):
+    life = desk.offer({"form": "proposal/1", "for": hole["key"], "returns": "value", "cost": None,
+                       "content": dict({"value": "so", "source": "the file"}, **days),
+                       "by": {"role": "holder of the case", "what": "source", "name": "the file", "version": None}},
+                      hole, [hole["key"]], "2027-04-03T09:00:00Z", on="2027-04-03")
+    print("%s: %s" % (hole["thing"], life.reason or "good until " + ledger.good_until(life.filling)))
+print("To reopen on 12 April:", len(ledger.expire("2027-04-12", when="2027-04-12T09:00:00Z")))
+print("Lapsed, on line:", ledger.lapse(holes["holes"][0], "2027-04-06", when="2027-04-06T09:00:00Z"))
+print("30 days after 12 March:", times.later("2027-03-12", "30", "day"), times.parse("2027-04-11")[2])
+print("15:30 in London is after 17:00 in Jerusalem:",
+      times.compare("2027-04-05T15:30:00+01:00", "2027-04-05T17:00:00+03:00") == 1)
+```
+
+It prints:
+
+```
+On 3 April, late: "the meter was read"
+On 3 April, wanted: "the keys were handed back"
+On 3 April, wanted: "the flat was insured"
+the keys were handed back: the value is true of 2027-03-30, and the hole asks for 2027-03-31
+the meter was read: good until 2027-04-11
+the flat was insured: good until 2027-04-30
+To reopen on 12 April: 1
+Lapsed, on line: 8
+30 days after 12 March: 2027-04-11 (2027, 4, 11)
+15:30 in London is after 17:00 in Jerusalem: True
+```
+
+**Answer:** On 3 April the reading is late and still wanted, and the other two are wanted until the 5th. The answer about the keys is of the wrong day and is not taken, so its hole lapses. The reading of 12 March is good until 11 April, and its hole opens again the day after.
+
+## Going further with what stands meanwhile
+
+The program below shows the five things a hole can say of what stands: a stated rule, a general rule, bare fact, that nothing held says, and that it was not worked out. `in_fact` and `instead` say whether the case shows it. `bears_on` carries a cost or a harm. `form.meanwhile_faults` checks the field, and `words.meanwhile_said` gives its sentences. *Limitation:* the library passes these on. It does not find or judge them.
+
+**Question:** Five facts are missing for one flat. While each is, what stands, and by whose rule?
+
+```python
+from holeform import find, form, record, views, words
+
+
+def field(**given):
+    return dict({"what_stands": None, "kept_by": None, "ground": None, "stated_in": [], "in_fact": "not known",
+                 "instead": None, "bears_on": []}, **given)
+
+
+def rule(number, text):
+    return [{"what": "statement", "piece": "deposits", "number": number, "text": text}]
+
+
+HELD = "the agent holds the deposit"
+MEANWHILE = {
+    "the report shows damage": field(what_stands=HELD, ground="stated rule", in_fact="so",
+                                     stated_in=rule(3, "Until the report comes, the agent holds the deposit.")),
+    "the rent is paid": field(what_stands=HELD, ground="general rule", in_fact="not so",
+                              instead="the landlord has it",
+                              stated_in=rule(5, "While anything is open, the agent holds the deposit.")),
+    "the new address is known": field(what_stands="letters go to the flat", ground="bare fact", in_fact="so",
+                                      bears_on=[{"what": "letters returned", "value": "3 a week"}]),
+    "the keys are back": field(),
+    "the meter is read": {"not worked out": "the supplier does not say"},
+}
+
+
+def settled(facts):
+    values = [facts.get(name) for name in MEANWHILE]
+    return "no" if "not so" in values else "yes" if values == ["so"] * 5 else None
+
+
+assert not any(form.meanwhile_faults(m, ["deposits"]) for m in MEANWHILE.values())
+for m in MEANWHILE.values():
+    print("-", words.meanwhile_said(m, True, pieces=["deposits"]))
+holes = find.facts(settled, [{"name": name, "takes": "so or not so"} for name in MEANWHILE], "Is it settled?",
+                   piece="deposits", case="flat 9", meanwhile=MEANWHILE)
+report = views.readiness(holes)
+print("Listed first:", report["meanwhile"][0]["hole"].split(": ")[1])
+
+ledger = record.Ledger()
+hole = holes["holes"][0]
+n = ledger.append("proposed", hole, "2027-03-02T09:00:00Z", content={}, proposed_by={"role": "owner", "name": "Dana"})
+ledger.append("accepted", hole, "2027-03-02T09:00:00Z", filling=n, accepted_by={"confirmation": "not required"})
+print("What stood until the report came:", ledger.entries[-1]["meanwhile"]["what_stands"])
+```
+
+It prints:
+
+```
+- While this is open, the agent holds the deposit. It is to stand by statement 3 of deposits: "Until the report comes, the agent holds the deposit." The case shows that it does stand so. No date is set, so it stands for as long as this is open.
+- While this is open, this is to stand: the agent holds the deposit. No statement speaks of this by name. It is to stand by statement 5 of deposits, which covers it as one of a kind: "While anything is open, the agent holds the deposit." The case shows otherwise: the landlord has it. No date is set, so this is to stand for as long as the matter is open, and the case shows that it does not.
+- While this is open, letters go to the flat. No statement of deposits says that it is to stand. It stands on bare fact. Held about it: letters returned: 3 a week. No date is set, so it stands for as long as this is open.
+- Nothing held says what stands while this is open: no statement of deposits speaks of it, and the case does not say.
+- What stands while this is open is not worked out: the supplier does not say.
+Listed first: "the rent is paid"
+What stood until the report came: the agent holds the deposit
+```
+
+**Answer:** By a rule for the report, which is kept. By a general rule for the rent, which is broken, and that comes first in the list. By nobody's rule for the letters. For the keys nothing is held, and for the meter it was not worked out. The ledger keeps what stood until the report came.
+
 ## Next steps
 
 | To do this | Read |

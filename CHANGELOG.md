@@ -6,7 +6,7 @@ One addition to the format of a hole: what stands while it is open.
 
 - **What stands meanwhile** lets a hole say how things lie while a matter is not settled, who keeps them so, and on what ground: a stated rule, a general rule, or bare fact, which means that no statement says it should be so. It serves a deposit held while a report is missing, a pump that runs while its level cannot be read, or goods kept on the shelf until a licence is known. It also shows the owner of the rules a rule that was followed and never written. *Limitation:* the library carries what stands and the ground it is given. It does not find them, and it passes no judgement on them.
 
-In detail:
+In detail (the guide shows each of these with a program that runs, under [What stands meanwhile](docs/guide.md#what-stands-meanwhile)):
 
 - An optional field `meanwhile` on a hole of any kind, with `what_stands`, `kept_by`, `ground`, `stated_in`, `in_fact`, `instead` and `bears_on`, or not worked out with a reason. What is to stand is kept apart from whether the case shows it standing. There is a form for "nothing held", so that an engine that looked and found nothing can be told from one that does not look. The library never supplies a value of its own.
 - The field is outside a hole's identity, so no key changes when an engine starts to report it.
@@ -47,7 +47,7 @@ Two additions to the format of a hole: time, and a choice between courses.
 - **Time** lets a hole say by when an answer is wanted, what follows if none comes, and how long an answer stays good. It serves an offer that lapses, or a licence that has to be held on the day. *Limitation:* the library works from the moment the caller gives, and never compares a date with a date and time.
 - **A choice** lets a hole say that the rules leave several courses open, and ask the person who has the say. It serves an order that may go by road or by air. *Limitation:* the library states the situation and records the choice. It does not weigh one course against another.
 
-In detail:
+In detail (the guide shows each of these with a program that runs, under [Time in a hole](docs/guide.md#time-in-a-hole) and [Making a choice](docs/guide.md#making-a-choice)):
 
 - A new example, `examples/qa/`: Checking Decision Code, with seven checks of a program that makes a decision, a guide to the method and a form for writing up the results.
 - Time in a hole. An optional field `time` on a hole states the span in which a filling is wanted (`wanted`, with what happens at its close: the hole `"stays wanted"` and is late, or `"lapses"`, with what the lapse settles in `if_unfilled`), the time the fact asked for is true of (`true_of`) and how long an answer stays good (`good_for`). Instants are dates or dates and times with their offsets, and the two are not compared. The span and `true_of` are part of a hole's identity; `good_for` and `if_unfilled` are not.
