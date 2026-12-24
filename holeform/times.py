@@ -33,12 +33,12 @@ class TimeError(ValueError):
 def notation(instant):
     """The notation of an instant, "date" or "date-time", or None where it is not one."""
     try:
-        return _parse(instant)[0]
+        return parse(instant)[0]
     except TimeError:
         return None
 
 
-def _parse(instant):
+def parse(instant):
     """(notation, a whole number that orders instants of the notation, the parts). Refuses what is no real instant."""
     if not isinstance(instant, str):
         raise TimeError("An instant is a string, and %r is not." % (instant,))
@@ -74,13 +74,13 @@ def _parse(instant):
 
 def check(instant):
     """The instant's notation; raises TimeError where the instant is not a real date or time."""
-    return _parse(instant)[0]
+    return parse(instant)[0]
 
 
 def compare(a, b):
     """-1, 0 or 1 as instant a is before, at or after instant b. The two must be in one notation."""
-    na, va, _ = _parse(a)
-    nb, vb, _ = _parse(b)
+    na, va, _ = parse(a)
+    nb, vb, _ = parse(b)
     if na != nb:
         raise TimeError("The instants %s and %s are in two notations, a date and a date with a time, which are not "
                         "compared." % (a, b))
@@ -118,7 +118,7 @@ def later(instant, amount, unit):
     later is the same day and month, with 29 February going to 28 February in a year that has none. A date counts in
     days, weeks, months and years; a date-time also in hours, minutes and seconds.
     """
-    kind, _, parts = _parse(instant)
+    kind, _, parts = parse(instant)
     n = _whole(amount)
     units = DATE_UNITS if kind == DATE else TIME_UNITS
     if unit not in units:

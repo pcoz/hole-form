@@ -120,10 +120,10 @@ class OtherDocuments(unittest.TestCase):
                   "An answer that goes stale"):
             self.assertIn("### " + h, uses)
         log = (support.ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        unreleased = log.split("## Unreleased", 1)[1].split("\n## ", 1)[0]
+        entry = log.split("## 1.7\n", 1)[1].split("\n## ", 1)[0]
         for p in ("Time in a hole", "`holeform/times.py`", "`Ledger.expire`", "`Ledger.lapse`", '`"choice"`',
                   '`"decider"`', "`examples/order_in_time.py`"):
-            self.assertIn(p, unreleased)
+            self.assertIn(p, entry)
 
 
 class Example(unittest.TestCase):

@@ -340,6 +340,7 @@ The module `holeform/times.py` holds the functions of time.
 | `good_until(hole, true_of)` | The last instant at which a filling true of the given instant is good, or `None` where the hole has no `good_for` |
 | `later(instant, amount, unit)` | The instant that amount of the unit later, in the instant's notation |
 | `compare(a, b)` | -1, 0 or 1 as `a` is before, at or after `b`. Instants in two notations are refused |
+| `parse(instant)` | The instant's notation, a whole number that orders the instants of that notation, and the instant's parts. What is no real date or time is refused |
 
 A fault of time raises `times.TimeError` with a sentence that names it.
 
@@ -741,7 +742,7 @@ hole-form/
     write_schema.py         writes the schema file from form.py
     check_package.py        checks a built wheel or source archive against its release manifest
   releases/
-    hole-form-1.6.1.json    every file of holeform/ in release 1.6.1, with its sha256
+    hole-form-1.7.json      every file of holeform/ in release 1.7, with its sha256
 ```
 
 The schema file is one JSON Schema document (Draft 2020-12). It holds a hole of each kind, the limit notice and the hole set under `$defs`, and its top level accepts any of the three. The schema checks the shape of an object. `form.validate()` checks everything else: identity, order, the separation of holes from limit notices, and the sentences.

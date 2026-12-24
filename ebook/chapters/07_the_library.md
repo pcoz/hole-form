@@ -40,7 +40,7 @@ It is as important to know what holes cannot report as what they can. Two limita
 1. **Holes depend on what was written and what was asked.** An engine can report a hole only for something its rules mention or a question touches. If a rule was never written about a subject that nobody raised, there is no hole for it.
 2. **A filling can pass every test and still be the wrong rule.** The tests detect a conflict and a gap that has not been closed. They cannot tell whether a rule says what its owner meant, which is why a named person has to confirm it.
 
-Four more apply to particular parts of the library.
+Five more apply to particular parts of the library.
 
 - **The finder reports what the function as written is missing.** If a requirement was never implemented, the function holds no trace of it, and the finder cannot report it. A function that always answers "eligible" has no holes whatever the policy says about age.
 - **"Stable" means stable over what was declared.** The library tries the values that the declaration gives it, and how far the result reaches depends on the declaration:
@@ -53,6 +53,7 @@ Four more apply to particular parts of the library.
 
   Where the declared thresholds mark every point at which the function's behaviour changes, the amounts tried are enough. The library cannot establish that for itself. A function that changes its answer at an amount nobody declared may be reported stable.
 - **A check does not establish truth.** An answer that fits its hole and conflicts with nothing can still be false.
+- **Time is as of the moment the caller gives.** The library never reads the clock, so where a hole stands in time, and whether an answer has gone stale, is worked out at the moment passed in. A date and a date with a time are never compared, because the library does not decide where a day begins.
 - **The harness tests a function and does not isolate it.** A proposed function runs with the rights of the program that calls it, so code from a language model or any outside source should be reviewed before it is run.
 
 ## Further reading

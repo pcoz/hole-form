@@ -31,7 +31,7 @@ stays good (times.py). A choice between courses in a case is a kind of hole of i
 Standard library only.
 """
 
-RELEASE = "hole-form-1.6.1"
+RELEASE = "hole-form-1.7"
 
 # The two limitations, printed with every view and every acceptance (specification 0 and 5.4).
 LIMITS = (

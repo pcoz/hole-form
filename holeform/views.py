@@ -266,7 +266,7 @@ def _due(holes, names, standings):
         w = (times.time_of(h) or {}).get("wanted")
         if w is None or w["until"] is None:
             continue
-        kind, value, _ = times._parse(w["until"])
+        kind, value, _ = times.parse(w["until"])
         rows.append(((0 if kind == times.DATE else 1, value, i),
                      {"hole": names[h["key"]], "to": h["for_whom"], "until": w["until"],
                       "at close": w["at_close"], "stands": standings[h["key"]]}))

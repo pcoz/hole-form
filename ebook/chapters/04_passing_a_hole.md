@@ -51,7 +51,7 @@ Every message that passes between systems raises the same question: **who can an
 
 In a conventional architecture the answer is usually held *outside* the message. It may be written into the sender, which calls a named service at a known address. It may be held by a broker, in the topics and subscriptions that somebody configured in advance. It may be held by a workflow engine, which knows the steps and who performs each.
 
-**A hole carries the information needed to decide who should answer it.** It states what kind of thing is missing and who is able to supply it: the person or system that holds the facts of the case, the owner of the rules, or a developer. It also names the rules and the case concerned. The engine that raises the hole does not need to know which particular system or person will supply the answer.
+**A hole carries the information needed to decide who should answer it.** It states what kind of thing is missing and who is able to supply it: the person or system that holds the facts of the case, the owner of the rules, a developer, or for a choice the person who has the say. It also names the rules and the case concerned. The engine that raises the hole does not need to know which particular system or person will supply the answer.
 
 This is what is meant here by **self-routing**, and it is worth being exact about how far it goes.
 

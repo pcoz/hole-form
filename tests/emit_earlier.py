@@ -2,7 +2,9 @@
 
 The bytes of holes without time, as release 1.6.1 made them. emit() builds every hand fixture, the hand-written sets,
 generated holes and sets of the four earlier kinds, their views, a ledger written through the desk, and the results of
-find.py, and gives the sha256 of the canonical bytes of each by name. The file fixtures/earlier/bytes-1.6.1.json holds
+find.py, and gives the sha256 of the canonical bytes of each by name. A ledger entry and a result of find.py record the
+name of the release that made them. That name differs from release to release, so as_earlier() writes the name of
+release 1.6.1 in its place before the bytes are compared. The file fixtures/earlier/bytes-1.6.1.json holds
 what release 1.6.1 gave, and fixtures/earlier/ledger-1.6.1.jsonl is the ledger it wrote. test_earlier_bytes.py compares.
 
 Run as a program with the argument --write, it writes both files from the package that is imported. The kept files
@@ -18,12 +20,13 @@ import builder
 import emit_find
 import planted
 import standin
-from holeform import fill, form, record, views
+from holeform import RELEASE, fill, form, record, views
 
 EARLIER = support.FIXTURES / "earlier"
 BYTES = EARLIER / "bytes-1.6.1.json"
 LEDGER = EARLIER / "ledger-1.6.1.jsonl"
 ENGINE = {"name": "stand-in", "version": "1"}
+EARLIER_RELEASE = "hole-form-1.6.1"
 
 OWNER = {"role": "owner", "name": "Dana Levi"}
 HOLDER = {"role": "holder of the case", "name": "Noa Levi"}
@@ -35,6 +38,11 @@ MODEL = {"role": "proposer", "what": "model", "name": "a language model", "versi
 
 def _sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def as_earlier(b):
+    """The bytes b with the name of the present release, as a JSON string, replaced by that of release 1.6.1."""
+    return b.replace(b'"%s"' % RELEASE.encode("ascii"), b'"%s"' % EARLIER_RELEASE.encode("ascii"))
 
 
 def _hole(name):
@@ -104,8 +112,8 @@ def emit():
         path = os.path.join(tmp, "ledger.jsonl")
         write_ledger(path)
         with open(path, "rb") as f:
-            out["ledger"] = _sha(f.read())
-    out["find"] = _sha(b"\n".join(emit_find.emit()))
+            out["ledger"] = _sha(as_earlier(f.read()))
+    out["find"] = _sha(as_earlier(b"\n".join(emit_find.emit())))
     return out
 
 

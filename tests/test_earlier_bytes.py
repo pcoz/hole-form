@@ -2,7 +2,8 @@
 
 Nothing earlier changes. Every hand fixture, the hand-written sets, generated holes and sets of the four earlier kinds,
 their readiness reports and host interfaces, a ledger written through the desk, and the results of find.py have the
-bytes and the keys that release 1.6.1 gave them. The digests release 1.6.1 gave are kept in
+bytes and the keys that release 1.6.1 gave them, apart from the name of the release that a ledger entry and a result of
+find.py record. The digests release 1.6.1 gave are kept in
 fixtures/earlier/bytes-1.6.1.json, and the ledger it wrote in fixtures/earlier/ledger-1.6.1.jsonl (see
 emit_earlier.py).
 """
@@ -49,7 +50,7 @@ class EarlierBytes(unittest.TestCase):
             emit_earlier.write_ledger(path)
             with open(path, "rb") as f:
                 got = f.read()
-        self.assertEqual(emit_earlier.LEDGER.read_bytes(), got)
+        self.assertEqual(emit_earlier.LEDGER.read_bytes(), emit_earlier.as_earlier(got))
         self.assertEqual(self.kept["ledger"], self.now["ledger"])
 
 

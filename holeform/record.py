@@ -72,7 +72,7 @@ def check_reopening(stated, before, after):
 
 def utc(instant):
     """A date and time written in UTC, as YYYY-MM-DDTHH:MM:SSZ."""
-    _, moment, _ = times._parse(instant)
+    _, moment, _ = times.parse(instant)
     day, sec = divmod(moment, 86400)
     d = datetime.date.fromordinal(day)
     return "%04d-%02d-%02dT%02d:%02d:%02dZ" % (d.year, d.month, d.day, sec // 3600, sec % 3600 // 60, sec % 60)

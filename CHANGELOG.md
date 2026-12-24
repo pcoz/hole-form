@@ -1,16 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.7
+
+Two additions to the format of a hole: time, and a choice between courses.
+
+- **Time** lets a hole say by when an answer is wanted, what follows if none comes, and how long an answer stays good. It serves an offer that lapses, or a licence that has to be held on the day. *Limitation:* the library works from the moment the caller gives, and never compares a date with a date and time.
+- **A choice** lets a hole say that the rules leave several courses open, and ask the person who has the say. It serves an order that may go by road or by air. *Limitation:* the library states the situation and records the choice. It does not weigh one course against another.
+
+In detail:
 
 - A new example, `examples/qa/`: Checking Decision Code, with seven checks of a program that makes a decision, a guide to the method and a form for writing up the results.
 - Time in a hole. An optional field `time` on a hole states the span in which a filling is wanted (`wanted`, with what happens at its close: the hole `"stays wanted"` and is late, or `"lapses"`, with what the lapse settles in `if_unfilled`), the time the fact asked for is true of (`true_of`) and how long an answer stays good (`good_for`). Instants are dates or dates and times with their offsets, and the two are not compared. The span and `true_of` are part of a hole's identity; `good_for` and `if_unfilled` are not.
-- A new module, `holeform/times.py`: `standing`, `good_until`, `later` and `compare`. The library does not read the clock, and every function that depends on the present moment takes it from the caller.
+- A new module, `holeform/times.py`: `standing`, `good_until`, `later`, `compare` and `parse`. The library does not read the clock, and every function that depends on the present moment takes it from the caller.
 - Proposals in time: a value says the time it is true of; `Desk.offer` takes the present date (`on`) for a hole in dates; a proposal for a hole not yet wanted, or lapsed, is refused, one for a late hole is taken and recorded as late, and a value past its `good_until` is refused.
 - The ledger in time: the accepted entry of a hole with time records the time its value is true of and its `good_until`; `Ledger.expire` closes the fillings that have gone stale and returns the keys to reopen; `Ledger.lapse` records once that a hole's span closed with no filling. Ledgers written by 1.6.1 read and can be added to, and their lines keep their bytes.
 - A fifth kind of hole, `"choice"`: more than one course is open in a case, the rules allow each, and the rules do not say which. It is addressed to a fourth party, the `"decider"`, sorts after a missing rule and before a missing computation, and has four paragraphs in `said`. A choice made by the decider as a named person needs no further confirmation; any other is confirmed by the decider.
 - `views.readiness` and `views.readiness_text` take the present moment (`at`, `on`) and then report where each hole stands in time and what is due, soonest first. `find.facts` takes `time` for the missing fact of a named fact.
 - A new example, `examples/order_in_time.py`.
-- A hole, hole set or ledger entry without time and of the four earlier kinds has the bytes, the key and the sentences it had.
+- A hole, hole set or ledger entry without time and of the four earlier kinds has the bytes, the key and the sentences it had, apart from the name of the release that a ledger entry and a result of the finder record.
 
 ## 1.6.1
 

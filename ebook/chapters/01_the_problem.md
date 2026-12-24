@@ -10,12 +10,13 @@ Some programs answer questions by applying written rules to the facts of a case:
 - a claims system decides whether a claim is covered;
 - a benefits screener decides whether a household is likely to be eligible.
 
-Sooner or later such a program meets a question it **cannot answer**, usually for one of four reasons:
+Sooner or later such a program meets a question it **cannot answer**, usually for one of five reasons:
 
 1. **A fact is missing.** Something about the case was never supplied.
 2. **A calculation is missing.** The rules call for a calculation that was never written.
 3. **A rule is missing.** The rules do not cover the situation.
 4. **Two rules clash.** They contradict each other.
+5. **A choice is open.** The rules allow more than one course in the case and leave it to someone to choose.
 
 Most programs handle this badly. They return an error or a vague "unable to determine", and somebody has to work out what went wrong. That takes time, and the person who could have fixed the problem in a minute, such as the tenant who knows when the notice was given, is *never asked*.
 

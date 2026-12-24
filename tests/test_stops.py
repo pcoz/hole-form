@@ -56,7 +56,7 @@ class PrintedSentences(unittest.TestCase):
     def test_the_limitations_word_for_word(self):
         import holeform
         self.assertEqual(self.WANT, holeform.LIMITS)
-        self.assertEqual("hole-form-1.6.1", holeform.RELEASE)
+        self.assertEqual("hole-form-1.7", holeform.RELEASE)
 
     def test_every_printed_view_lists_the_limitations_under_one_heading(self):
         s = support.build_set("set-over-questions.json", form)
